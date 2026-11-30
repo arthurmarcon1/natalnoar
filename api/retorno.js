@@ -19,6 +19,6 @@ export default async function handler(req, res) {
   const c = d.comprovante ? { pago: comprovanteConfere(pedido, d.comprovante, segredo), metodo: "", motivo: "comprovante-invalido" } : await conferirPagamento(pedido, { transacao: d.transacao, slug: d.slug });
   if (!c.pago) return json(res, 200, { status: "pendente", motivo: c.motivo, resumo: resumoPedido(pedido) });
   const acesso = acessoDoPedido(pedido, segredo, baseDoSite(req));
-  const envio = d.reenviar === true ? await entregar(pedido, acesso) : null;
+  const envio = d.reenviar === true ? await entregar(pedido, acesso, { reenvio: true }) : null;
   return json(res, 200, { status: "pago", link: acesso.link, token: acesso.token, metodo: c.metodo, resumo: resumoPedido(pedido), ...(envio ? { email: envio.enviado ? "enviado" : envio.motivo } : {}) });
 }

@@ -94,10 +94,11 @@ test("pendente, aprovado, confirmação repetida e reenvio do e-mail", async () 
   const link1 = e1.texto.match(/https:\/\/natal\.test\/#acesso=\S+/)[0];
   const acesso = verificarToken(link1.split("#acesso=")[1], SEG);
   assert.equal(acesso.campanha, "presentes-por-orcamento"); assert.equal(acesso.plano, "natal-pronto");
-  // confirmação repetida: o mesmo acesso (mesmo link), nunca um segundo
-  await webhook(K, aviso);
-  const link2 = emails().at(-1).texto.match(/https:\/\/natal\.test\/#acesso=\S+/)[0];
-  assert.equal(link2, link1);
+  // confirmação repetida (a InfinitePay avisou de novo): nenhum e-mail novo, nenhum acesso novo
+  const nRep = emails().length;
+  const rep1 = await webhook(K, aviso), rep2 = await webhook(K, aviso);
+  assert.equal(rep1.status, 200); assert.equal(rep2.status, 200);
+  assert.equal(emails().length, nRep, "aviso repetido: o e-mail de liberação sai uma vez só");
   // volta da cliente: "Abrir minha campanha" com o mesmo acesso
   const pago = await chamar(apiRetorno, { body: { pedido: nsu, transacao: "tx-1", slug: "fat-1" } });
   assert.equal(pago.json.status, "pago"); assert.equal(pago.json.link, link1); assert.equal(pago.json.resumo.email, "cl•••@teste.com");
@@ -129,4 +130,21 @@ test("e-mail não configurado: o aviso pede nova tentativa e a página oferece r
   const re = await chamar(apiRetorno, { body: { pedido: r.json.pedido, transacao: "tx-c", slug: "fat-c", reenviar: true } });
   assert.equal(re.json.status, "pago"); assert.ok(re.json.token, "o acesso aparece na tela mesmo sem e-mail"); assert.match(re.json.email, /não configurado/);
   process.env.EMAIL_SAIDA_DIR = dir;
+});
+
+test("prévia da Vercel: preço de teste em todos os pedidos e aviso passando pela proteção; produção não", async () => {
+  Object.assign(process.env, { VERCEL_ENV: "preview", VERCEL_AUTOMATION_BYPASS_SECRET: "passe-123" });
+  const g = await chamar(apiPedido, { method: "GET" });
+  assert.deepEqual(g.json, { ativo: true, provedor: "infinitepay", testeCentavos: 100 });
+  const r = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-virada", email: "previa@teste.com", confirmacao: "previa@teste.com" } });
+  const l = ip.links.at(-1);
+  assert.equal(l.items[0].price, 100); assert.match(l.items[0].description, /\(teste\)/); assert.equal(r.json.resumo.valorTexto.replace(/\s/g, " "), "R$ 1,00");
+  assert.match(l.webhook_url, /&x-vercel-protection-bypass=passe-123$/);
+  process.env.VERCEL_ENV = "production";
+  const g2 = await chamar(apiPedido, { method: "GET" });
+  assert.equal(g2.json.testeCentavos, undefined);
+  await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "prod@teste.com", confirmacao: "prod@teste.com" } });
+  assert.equal(ip.links.at(-1).items[0].price, 8990, "produção: preço do plano");
+  assert.doesNotMatch(ip.links.at(-1).webhook_url, /bypass/);
+  delete process.env.VERCEL_ENV; delete process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 });

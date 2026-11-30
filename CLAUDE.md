@@ -233,7 +233,8 @@ Ao final, entregue:
 - [x] Kit completo das duas coleções à venda: 22 roteiros de Reels, 16 sequências de Stories editáveis (1080 × 1920), calendários por plano com atalhos; área da cliente em Calendário / Carrosséis / Reels / Stories (24/11/2026)
 
 ### Pendências do Arthur para abrir as vendas
-- **Pagamento: IPG do Sicredi (decidido em 26/11/2026)**, já implementado (ver "Pagamento com o IPG do Sicredi" e `docs/pagamento-ipg-sicredi.md`). Falta: pedir ao Sicredi a loja de testes (Store Name e Shared Secret), cadastrar as variáveis em privado (`PAGAMENTO_PROVEDOR=ipg`, `IPG_STORENAME`, `IPG_SHARED_SECRET`, `ACESSO_SECRET`, `ADMIN_TOKEN`, `SITE_URL`, `RESEND_API_KEY`, `EMAIL_REMETENTE`), homologar e depois cadastrar os dados e o `IPG_URL` de produção. A InfinitePay continua no código como alternativa.
+- **Pagamento: InfinitePay (decidido em 30/11/2026, conta criada).** Teste na prévia da branch `pagamento-infinitepay` (variáveis só no ambiente Preview, R$ 1,00 por pedido com `PRECO_TESTE_CENTAVOS`); passo a passo em `docs/pagamento-infinitepay.md`. Nenhuma variável estava cadastrada na Vercel em 30/11/2026 (nem `ACESSO_SECRET`: a área da cliente não abre sem ele). O IPG do Sicredi continua no código como alternativa (inativo).
+- Antes de abrir as vendas: domínio próprio para o e-mail (pago) e plano da hospedagem (Hobby é só para uso não comercial). Pedir aprovação.
 - Trocar as fotos provisórias de `public/assets/exemplo/` (ilustrações) por fotos reais de produto, mantendo os nomes.
 - Confirmar o contato da gestão mensal (`contatoGestao`, hoje o WhatsApp (55) 9940-8766).
 - Revisar os textos do kit em `private/campanhas/presentes-por-orcamento.js` e `private/campanhas/seu-toque-nas-festas.js` (Reels, Stories, calendários).
@@ -245,7 +246,9 @@ Ao final, entregue:
 - **Sem banco de dados:** o pedido assinado vai nos endereços de volta e de aviso (`?p=`), que entram no `hashExtended`; `txndatetime` e `oid` são derivados do pedido. Aprovado na volta: o servidor dá um comprovante (HMAC) que a página de retorno usa para mostrar "Abrir minha campanha".
 - **Testes:** `tests/ipg.test.mjs` e `tests/navegador/compra-ipg.mjs` com o simulador `tests/ipg-falso.mjs`.
 
-## Pagamento com InfinitePay (25/11/2026)
+## Pagamento com InfinitePay (25/11/2026; prévia e e-mail único em 30/11/2026)
+- **E-mail uma vez só:** `chaveDeEnvio` (`private/entrega.js`) = chave fixa por pedido no `Idempotency-Key` do Resend (24 h); reenvio pela cliente usa outra chave. Local: `EMAIL_SAIDA_DIR` grava um arquivo por chave.
+- **Prévia:** `VERCEL_ENV=preview` + `PRECO_TESTE_CENTAVOS` = todos os pedidos com esse valor (a revisão mostra "Prévia de teste"); o aviso leva `x-vercel-protection-bypass` (`VERCEL_AUTOMATION_BYPASS_SECRET`) para passar pelo login da prévia. Em produção, nada disso vale.
 - **Percurso:** revisão do pedido (`#pedido/<coleção>/<plano>`, com e-mail e confirmação) → `POST /api/pedido` (preço do servidor, link da InfinitePay) → paga na InfinitePay → aviso `POST /api/infinitepay?k=<token>` → conferência `payment_check` → e-mail com o acesso. Volta da cliente: `/retorno.html` → `#retorno` → `POST /api/retorno` (confere de novo; "Abrir minha campanha"; "reenvie o e-mail").
 - **Sem banco de dados:** o pedido viaja no `order_nsu`, assinado com o `ACESSO_SECRET` (coleção, plano, valor, e-mail, data). O acesso é determinístico (mesmo pedido = mesmo link), então avisos repetidos não criam outro acesso. Código em `private/pagamento.js`, `private/email.js`, `private/entrega.js`.
 - **Regras da InfinitePay (documentação oficial):** não há ambiente de testes; o cartão não pode ser desligado (Pix fica em destaque na nossa tela); o webhook não tem assinatura (por isso a conferência e o token `k` na URL); mínimo R$ 1,00.

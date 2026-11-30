@@ -476,8 +476,13 @@ async function prepararPagamento() {
   const f = $(".pg-form"); if (!f) return;
   let ativo = false;
   let provedor = null;
-  try { const r = await fetch("/api/pedido", { cache: "no-store" }); const d = r.ok ? await r.json() : {}; ativo = d.ativo === true; provedor = d.provedor; } catch {}
+  let teste = 0;
+  try { const r = await fetch("/api/pedido", { cache: "no-store" }); const d = r.ok ? await r.json() : {}; ativo = d.ativo === true; provedor = d.provedor; teste = +d.testeCentavos || 0; } catch {}
   if (ativo) {
+    if (teste) { // prévia: compra real de teste com valor baixo
+      f.insertAdjacentHTML("afterbegin", `<p class="aviso" data-pg-teste><b>Prévia de teste:</b> este pedido cobra <b>${fmtBRL(teste / 100)}</b> de verdade, no lugar do preço do plano. Depois, estorne pelo app da InfinitePay.</p>`);
+      f.querySelector("button[type=submit] .nw").textContent = fmtBRL(teste / 100);
+    }
     const m = f.querySelector("[data-pg-metodos]");
     if (m) m.innerHTML = provedor === "ipg" ? "Você paga na <b>página segura do Sicredi</b> e volta para cá. Os dados do cartão não passam pelo nosso site." : "<b>Pix</b> na hora, ou cartão de crédito. Você paga na página segura da InfinitePay e volta para cá.";
     f.hidden = false; return;

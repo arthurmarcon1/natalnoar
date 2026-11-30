@@ -60,7 +60,7 @@ const l1 = (await links()).find(l => l.email === "maria.cliente@teste.com");
 const n1 = emails().length;
 await fetch(`${IP}_webhook/${l1.id}`, { method: "POST" });
 const rep = emails().slice(n1);
-ok(rep.length <= 1 && (!rep.length || linkDe(rep[0]) === linkDe(e1[0])), "confirmação repetida: o mesmo link de acesso, nenhum acesso novo");
+ok(rep.length === 0, "confirmação repetida: nenhum e-mail novo (a liberação sai uma vez só)");
 
 /* 4. Pendente: pedido criado, pagamento ainda não confirmado */
 ctx = await celular(); p = await nova(ctx);
