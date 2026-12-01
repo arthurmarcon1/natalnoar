@@ -1,0 +1,27 @@
+// POSTAGI na Cloudflare: Worker com os arquivos de public/ e as funções de api/.
+// Publicação: a Cloudflare puxa o GitHub (branch main) e roda `npx wrangler deploy`.
+// Segredos (INFINITEPAY_*, ACESSO_SECRET, ADMIN_TOKEN, RESEND_API_KEY...) ficam no painel,
+// em Settings → Variables and Secrets, nunca aqui. Guia: docs/cloudflare.md.
+{
+  "name": "postagi",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true },
+  // Mantém as variáveis de texto criadas no painel a cada publicação.
+  "keep_vars": true,
+  // Prévia de teste (compra de R$ 1,00): outro Worker, com os próprios segredos.
+  // npx wrangler deploy --env previa  → postagi-previa.<sua-conta>.workers.dev
+  "env": {
+    "previa": {
+      "name": "postagi-previa",
+      "vars": { "AMBIENTE": "previa" },
+      "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
+    }
+  }
+}
