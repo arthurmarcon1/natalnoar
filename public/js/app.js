@@ -171,11 +171,14 @@ function viewInicio() {
   const seg = estado.publico, a = ab(seg), nome = guardado.get(NOME_K, "", ses || undefined);
   const vendas = SITE.publicos.map(p => campanhaDoPublico(p.id)).filter(Boolean);
   const outras = Object.keys(CATALOGO).filter(id => !vendas.some(t => t.id === id));
+  const nCarr = Object.values(CATALOGO).reduce((n, c) => n + c.carrosseis.length, 0), nCamp = Object.keys(CATALOGO).length;
   return `
+  <div class="natal">
   <section class="ab" data-seg="${seg}">
     ${[["6%", "14%", "16px"], ["46%", "7%", "11px"], ["93%", "12%", "20px"], ["88%", "78%", "13px"], ["4%", "70%", "12px"], ["52%", "92%", "15px"]].map(([l, t, e]) => `<span class="ab-estrela" aria-hidden="true" style="left:${l};top:${t};--e:${e}">✦</span>`).join("")}
     <div class="wrap ab-in">
       <div class="ab-txt">
+        <p class="ab-colecao"><span class="ab-col-n">Coleção 01</span><span class="ab-col-nome"><span aria-hidden="true">✦</span> Natal no Ar</span></p>
         <h1 class="ab-h1"><span class="ab-pre">Fim de ano corrido?</span><span class="ab-big">Seu conteúdo <span class="ab-vp"><em>vem pronto.</em><svg class="ab-volta" aria-hidden="true"><path class="ab-traco"/><circle class="ab-ponto" r="6"/></svg></span></span></h1>
         <div class="seg" role="radiogroup" aria-label="Seu negócio">
           ${SITE.publicos.map(p => `<button type="button" role="radio" data-seg="${p.id}" aria-checked="${p.id === seg}">${p.id === "loja" ? "Tenho uma loja" : "Presto serviços"}</button>`).join("")}
@@ -198,7 +201,25 @@ function viewInicio() {
       </div>
     </div>
   </section>
+  </div>
 
+  <section class="pg-como" aria-labelledby="como-t">
+    <div class="wrap pg-como-in">
+      <div class="pg-como-txt">
+        <p class="pg-eyebrow">POSTAGI</p>
+        <h2 id="como-t" class="pg-h">Conteúdo pronto para postar, <span>do seu jeito.</span></h2>
+        <p>A cada temporada, uma coleção de campanhas para o Instagram do seu negócio. Você escolhe, coloca suas fotos e publica.</p>
+      </div>
+      <ol class="pg-passos">
+        <li><span class="pg-n">01</span><b>Escolha a campanha</b><span>Para loja ou para quem presta serviço.</span></li>
+        <li><span class="pg-n">02</span><b>Coloque suas fotos</b><span>Troque textos, preços e a sua marca no celular.</span></li>
+        <li><span class="pg-n">03</span><b>Baixe e publique</b><span>Com legenda, roteiro e calendário do dia.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="natal">
+  <p class="wrap natal-divisor" aria-hidden="true"><span><span class="ouro">✦</span> Natal no Ar <small>Coleção 01</small></span></p>
   <section class="wrap bloco ab-video" id="como-editar" aria-labelledby="video-t">${videoHTML(seg)}</section>
 
   <section class="wrap dia1" id="dia1" aria-labelledby="dia1-t">${dia1HTML(seg)}</section>
@@ -211,15 +232,33 @@ function viewInicio() {
   </section>
 
   <section class="bloco galeria-home" aria-labelledby="gal-t">
-    <div class="wrap"><h2 id="gal-t" class="h2-sec">Explorar a galeria</h2><p class="hint">${Object.keys(CATALOGO).length * 11} carrosséis em ${Object.keys(CATALOGO).length} coleções. Toque para abrir e testar.</p></div>
+    <div class="wrap"><h2 id="gal-t" class="h2-sec">Explorar a galeria</h2><p class="hint">${nCarr} carrosséis em ${nCamp} campanhas de Natal. Toque para abrir e testar.</p></div>
     <div class="gal-faixa">${outras.map(id => `<a href="#galeria/${id}" class="gh-capa"><img data-capa-camp="${id}" alt="${esc(COLECOES[id].nome)}" loading="lazy"><span>${esc(COLECOES[id].nome)}</span><span class="gh-ir">Ver ${CATALOGO[id].carrosseis.length} modelos →</span></a>`).join("")}</div>
     <div class="wrap"><a class="btn ghost" href="#galeria">Explorar a galeria</a></div>
   </section>
+  </div>
+
+  <section class="wrap bloco pg-colecoes" id="colecoes" aria-labelledby="col-t">
+    <div class="pg-cab"><p class="pg-eyebrow">Coleções POSTAGI</p><h2 id="col-t" class="pg-h">Uma coleção para cada temporada.</h2></div>
+    <div class="pg-col-grade">
+      ${(SITE.colecoes || []).map(c => c.status === "atual" ? `<a class="pg-col atual${c.id === "natal-no-ar" ? " natal" : ""}" href="${esc(c.link)}">
+        <span class="pg-col-capas" aria-hidden="true">${vendas.slice(0, 2).map(t => `<img data-capa-camp="${t.id}" alt="">`).join("")}</span>
+        <span class="pg-col-txt">
+          <span class="pg-col-n">Coleção ${esc(c.numero)} · <b>Disponível agora</b></span>
+          <span class="pg-col-nome">${c.id === "natal-no-ar" ? `<span class="pg-col-estrela" aria-hidden="true">✦</span> ` : ""}${esc(c.nome)}</span>
+          <span class="pg-col-res">${esc(c.resumo)}</span>
+          <span class="pg-col-dados">${esc(c.temporada)} · ${nCamp} campanhas · ${nCarr} carrosséis</span>
+          <span class="pg-col-ir">Ver a coleção <span aria-hidden="true">↗</span></span>
+        </span></a>`
+      : `<div class="pg-col em-breve"><span class="pg-col-txt"><span class="pg-col-n">Coleção ${esc(c.numero)}</span><span class="pg-col-nome">${esc(c.nome)}</span><span class="pg-col-res">${esc(c.resumo || "Em preparação.")}</span></span></div>`).join("")}
+      ${(SITE.colecoes || []).some(c => c.status !== "atual") ? "" : `<div class="pg-col em-breve" aria-label="Próximas coleções"><span class="pg-col-txt"><span class="pg-col-n">Coleção ${String((SITE.colecoes || []).length + 1).padStart(2, "0")}</span><span class="pg-col-nome">Próxima temporada</span><span class="pg-col-res">Novas coleções entram aqui ao longo do ano.</span></span><img class="pg-col-a" src="assets/marca/postagi-a.png" width="240" height="240" alt=""></div>`}
+    </div>
+  </section>
 
   <section class="wrap gestao-sec" id="gestao" aria-labelledby="gestao-t">
-    <div><h2 id="gestao-t">Gestão mensal de conteúdo</h2><p>Quer alguém cuidando do seu Instagram o ano todo? Proposta personalizada.</p></div>
+    <div><p class="pg-eyebrow">POSTAGI para o ano todo</p><h2 id="gestao-t" class="pg-h">Gestão mensal de conteúdo</h2><p>Quer alguém cuidando do seu Instagram o ano todo? Proposta personalizada.</p></div>
     ${(() => { const l = linkContato(SITE.contatoGestao, SITE.mensagemGestao);
-      return l ? `<a class="btn ghost" href="${esc(l)}" target="_blank" rel="noopener" id="btn-gestao">Conversar sobre gestão mensal</a>`
+      return l ? `<a class="btn claro" href="${esc(l)}" target="_blank" rel="noopener" id="btn-gestao">Conversar sobre gestão mensal <span aria-hidden="true">↗</span></a>`
                : `<p class="aviso" id="btn-gestao">O contato para a gestão mensal ainda não foi configurado.</p>`; })()}
   </section>`;
 }
@@ -595,7 +634,7 @@ function viewGaleria(id) {
   return `
   <section class="wrap topo-pag galeria-top">
     <p class="eyebrow">Galeria de modelos</p>
-    <h1>${total} carrosséis, <em>10 coleções</em></h1>
+    <h1>${total} carrosséis, <em>${Object.keys(CATALOGO).length} campanhas</em></h1>
     <p class="lede">Cada carrossel tem 4 telas editáveis e legenda própria. Toque em <b>Editar grátis</b> para testar com a sua foto, e em <b>Comprar</b> para levar a campanha.</p>
     <nav class="gal-nav" aria-label="Campanhas">${pubs.map(({ p, camps }) => `<p class="grupo-t">${p.id === "loja" ? "Lojistas" : "Prestadoras de serviço"}</p><div class="chips">${camps.map(({ t }) => `<a class="chip ${t.id === id ? "on" : ""}" href="#galeria/${t.id}">${esc(t.nome)}</a>`).join("")}</div>`).join("")}</nav>
   </section>
@@ -765,7 +804,7 @@ function rota() {
   if (h === "area" || h.startsWith("area/")) { const [, aba = "", item = ""] = h.split("/"); return { tela: "area", id: aba, carr: item }; }
   if (h === "galeria" || h.startsWith("galeria/")) return { tela: "galeria", id: h.split("/")[1] || "" };
   if (h === "demo") return { tela: "campanha", id: "presentes-por-orcamento" };
-  if (["campanhas", "gestao", "dentro"].includes(h)) return { tela: "inicio", ancora: h };
+  if (["campanhas", "gestao", "dentro", "colecoes"].includes(h)) return { tela: "inicio", ancora: h };
   return { tela: "inicio" };
 }
 let telaAtual = null;
@@ -783,6 +822,8 @@ function render(rolar = true) {
     if (r.tela === "retorno") montados.push(montarRetorno());
     if (r.tela === "pedido") prepararPagamento();
     document.body.dataset.tela = r.tela;
+    /* páginas da coleção Natal no Ar mantêm a identidade natalina; o resto segue a POSTAGI */
+    if (["campanha", "galeria", "editar"].includes(r.tela)) document.body.dataset.colecao = "natal"; else delete document.body.dataset.colecao;
     vidaNosDetalhes();
     if (r.tela === "campanha" && $("#carrossel")) {
       const demo = DEMOS[r.id], cat = CATALOGO[r.id], pv = cat && (cat.carrosseis.find(x => x.id === cat.previa) || cat.carrosseis[0]); let fmts = null;
@@ -804,7 +845,7 @@ function render(rolar = true) {
     if (r.tela === "area" && estado.area && estado.area.campanha) montarArea(r.id || "calendario", r.carr);
   }
   telaAtual = chave;
-  document.querySelectorAll(".menu a").forEach(a => a.classList.toggle("on", (a.getAttribute("href") === "#campanhas" && (r.ancora === "campanhas" || r.tela === "campanha")) || (a.getAttribute("href") === "#gestao" && r.ancora === "gestao") || (a.getAttribute("href") === "#galeria" && (r.tela === "galeria" || r.tela === "editar"))));
+  document.querySelectorAll(".menu a").forEach(a => a.classList.toggle("on", (a.getAttribute("href") === "#colecoes" && (r.ancora === "colecoes" || r.ancora === "campanhas" || r.tela === "campanha")) || (a.getAttribute("href") === "#gestao" && r.ancora === "gestao") || (a.getAttribute("href") === "#galeria" && (r.tela === "galeria" || r.tela === "editar"))));
   if (!rolar) return;
   const suave = mesma && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto";
   if (r.tela === "galeria" && r.id && document.getElementById(`gal-${r.id}`)) { requestAnimationFrame(() => document.getElementById(`gal-${r.id}`).scrollIntoView({ behavior: "auto" })); return; }

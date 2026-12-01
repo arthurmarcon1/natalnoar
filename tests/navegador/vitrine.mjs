@@ -38,12 +38,19 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   await page.waitForFunction(() => document.querySelector(".ab-vp").dataset.volta === "1", null, { timeout: 5000 }); await w(page, 600);
   const h1 = await page.evaluate(() => ({ txt: document.querySelector("h1").innerText.replace(/\s+/g, " ").trim(), pre: parseFloat(getComputedStyle(document.querySelector(".ab-pre")).fontSize), big: parseFloat(getComputedStyle(document.querySelector(".ab-big")).fontSize), fam: getComputedStyle(document.querySelector(".ab-h1")).fontFamily, btn: getComputedStyle(document.querySelector(".seg button")).fontFamily, vp: document.querySelector(".ab-vp em").getClientRects().length }));
   ok(h1.txt === "Fim de ano corrido? Seu conteúdo vem pronto." && h1.big > h1.pre * 1.8 && h1.vp === 1, `${nome}: "Fim de ano corrido?" menor e "Seu conteúdo vem pronto." grande, com "vem pronto." numa linha só`);
-  ok(/Bricolage/.test(h1.fam) && /Bricolage/.test(h1.btn), `${nome}: chamada e botões em sem serifa de traço firme (Bricolage Grotesque)`);
-  const volta = await page.evaluate(() => { const path = document.querySelector(".ab-traco"), svg = document.querySelector(".ab-volta").getBoundingClientRect(), b = path.getBBox(), em = document.querySelector(".ab-vp em").getBoundingClientRect();
-    return { x0: svg.left + b.x, x1: svg.left + b.x + b.width, y0: svg.top + b.y, y1: svg.top + b.y + b.height, em: [em.left, em.right, em.top, em.bottom], vw: document.documentElement.clientWidth, off: parseFloat(getComputedStyle(path).strokeDashoffset) }; });
-  ok(volta.x0 >= 0 && volta.x1 <= volta.vw && volta.x0 < volta.em[0] && volta.x1 > volta.em[1] && volta.y0 < volta.em[2] && volta.y1 > volta.em[3] && volta.off < 1, `${nome}: a volta fecha por fora de "vem pronto." e cabe na tela (${Math.round(volta.x0)}–${Math.round(volta.x1)} de ${volta.vw})`);
+  ok(/Jost/.test(h1.fam) && /Jost/.test(h1.btn), `${nome}: chamada e botões na fonte da POSTAGI (Jost)`);
+  await page.waitForFunction(() => document.querySelector(".ab-vp")?.dataset.volta === "1", null, { timeout: 6000 }).catch(() => {}); await w(page, 900);
+  const barra = await page.evaluate(() => { const vp = document.querySelector(".ab-vp"), em = vp.querySelector("em"), b = getComputedStyle(vp, "::after"), r = em.getBoundingClientRect();
+    return { cor: b.backgroundColor, t: b.transform, emCor: getComputedStyle(em).color, it: getComputedStyle(em).fontStyle, dentro: r.left >= 0 && r.right <= document.documentElement.clientWidth }; });
+  ok(barra.cor === "rgb(255, 89, 63)" && (barra.t === "none" || barra.t === "matrix(1, 0, 0, 1, 0, 0)") && barra.it === "italic" && barra.emCor === "rgb(240, 74, 47)" && barra.dentro, `${nome}: "vem pronto." em itálico coral, com a barra coral do logo desenhada embaixo, dentro da tela`);
   const fundo = await page.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector(".ab")).backgroundImage]);
-  ok(fundo[0] === "rgb(255, 251, 246)" && fundo[1] === "none", `${nome}: fundo branco quente, sem degradê rosa`);
+  ok(fundo[0] === "rgb(251, 247, 236)" && fundo[1] === "none", `${nome}: fundo creme da POSTAGI, sem blocos escuros`);
+  const marca = await page.evaluate(() => ({ logo: document.querySelector(".topo .marca img")?.getAttribute("alt"), h: document.querySelector(".topo .marca img")?.getBoundingClientRect().height,
+    col: document.querySelector(".ab-colecao")?.innerText.replace(/\s+/g, " ").trim(), menu: [...document.querySelectorAll(".menu a")].map(a => a.getAttribute("href")).join(" "),
+    acao: getComputedStyle(document.querySelector(".ab-escolher")).backgroundColor, rodape: !!document.querySelector(".rodape img[alt=POSTAGI]") && /Natal no Ar/.test(document.querySelector(".rodape").innerText) }));
+  ok(marca.logo === "POSTAGI" && marca.h >= 16 && marca.rodape, `${nome}: logo POSTAGI no cabeçalho e no rodapé, com Natal no Ar como coleção atual`);
+  ok(/Coleção 01/i.test(marca.col) && /Natal no Ar/i.test(marca.col) && marca.menu === "#colecoes #galeria #gestao", `${nome}: abertura marcada como "Coleção 01 · Natal no Ar"; menu Coleções, Modelos, Gestão`);
+  ok(marca.acao === "rgb(255, 89, 63)", `${nome}: botão principal coral da POSTAGI`);
   const segs = await page.locator(".seg [data-seg]").allInnerTexts();
   ok(segs.join("|") === "Tenho uma loja|Presto serviços", `${nome}: "Tenho uma loja" e "Presto serviços" logo abaixo da chamada`);
   ok(await page.locator(".ab-capa canvas").count() === 3 && await frente(page) === "ate-100", `${nome}: loja abre com 3 capas reais e "5 presentes até R$ 100" na frente`);
@@ -87,7 +94,13 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   await page.waitForFunction(() => document.querySelector("#estudio")?.dataset.pronto === "1", null, { timeout: 15000 });
   ok(/#editar\/seu-toque-nas-festas\/tres-estilos$/.test(page.url()), `${nome}: "Testar o editor" abre o editor com o modelo em destaque`);
   await page.goto(URL + "#inicio"); await prontoHome(page); await w(page, 1500);
-  ok(await page.locator(".gh-capa").count() === 8 && await page.locator(".galeria-home").evaluate(e => getComputedStyle(e).backgroundColor) === "rgb(244, 238, 232)", `${nome}: galeria com as capas lado a lado, no fundo neutro`);
+  ok(await page.locator(".gh-capa").count() === 8 && await page.locator(".galeria-home").evaluate(e => getComputedStyle(e).backgroundColor) === "rgb(244, 237, 224)", `${nome}: galeria com as capas lado a lado, no fundo areia claro`);
+  const cols = await page.evaluate(() => ({ cartoes: document.querySelectorAll("#colecoes .pg-col").length, atual: document.querySelector("#colecoes .pg-col.atual")?.getAttribute("href"), btnGestao: getComputedStyle(document.querySelector("#gestao")).backgroundColor, passos: document.querySelectorAll(".pg-passos li").length }));
+  ok(cols.cartoes === 2 && cols.atual === "#campanhas" && cols.passos === 3, `${nome}: "Coleções POSTAGI" com Natal no Ar (leva às campanhas) e o espaço da próxima; 3 passos da POSTAGI`);
+  ok(cols.btnGestao === "rgb(255, 253, 248)", `${nome}: gestão mensal em cartão claro`);
+  await page.goto(URL + "#colecoes"); await w(page, 1200);
+  ok(await page.evaluate(() => { const r = document.getElementById("colecoes").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), `${nome}: menu "Coleções" leva à seção de coleções`);
+  await page.goto(URL + "#inicio"); await prontoHome(page); await w(page, 800);
   ok(await page.locator(".venda").count() === 2 && await page.locator("#gestao").count() === 1, `${nome}: campanhas à venda e gestão mensal mais abaixo`);
   ok(await semRolagem(page), `${nome}: página inicial sem rolagem lateral`);
   ok(page.errs.length === 0, `${nome}: sem erros de JS ${page.errs.join(" | ")}`);
