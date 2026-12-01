@@ -233,7 +233,7 @@ Ao final, entregue:
 - [x] Kit completo das duas coleções à venda: 22 roteiros de Reels, 16 sequências de Stories editáveis (1080 × 1920), calendários por plano com atalhos; área da cliente em Calendário / Carrosséis / Reels / Stories (24/11/2026)
 
 - [x] Identidade POSTAGI publicada (01/12/2026)
-- [x] Site preparado para a Cloudflare (Worker `postagi` + `postagi-previa`, `docs/cloudflare.md`) (01/12/2026)
+- [x] Site preparado para a Cloudflare (Worker `natalnoar` + `postagi-previa`, `docs/cloudflare.md`) (01/12/2026)
 
 ### Pendências do Arthur para abrir as vendas
 - **Pagamento: InfinitePay (decidido em 30/11/2026, conta criada).** Teste na prévia da branch `pagamento-infinitepay` (variáveis só no ambiente Preview, R$ 1,00 por pedido com `PRECO_TESTE_CENTAVOS`); passo a passo em `docs/pagamento-infinitepay.md`. Nenhuma variável estava cadastrada na Vercel em 30/11/2026 (nem `ACESSO_SECRET`: a área da cliente não abre sem ele). O IPG do Sicredi continua no código como alternativa (inativo).
@@ -260,7 +260,7 @@ Ao final, entregue:
 
 ## Deploy
 - **Hospedagem nova (01/12/2026): Cloudflare Workers, plano gratuito** (o Vercel Pro foi descartado pelo custo; o Hobby não permite uso comercial). Passo a passo completo: `docs/cloudflare.md`.
-  - Worker `postagi` → https://postagi.com.br (domínio com DNS na Cloudflare). Worker `postagi-previa` (`--env previa`, `AMBIENTE=previa`) → compra de teste de R$ 1,00.
+  - Worker `natalnoar` → https://postagi.com.br (natalnoar.apmarcon.workers.dev) (domínio com DNS na Cloudflare). Worker `postagi-previa` (`--env previa`, `AMBIENTE=previa`) → compra de teste de R$ 1,00.
   - `cloudflare/worker.js` roda as funções de `api/` sem mudanças (adaptador req/res); `wrangler.jsonc` serve `public/` e só manda `/api/*` ao Worker (`run_worker_first`). `private/` entra no pacote e nunca é servido.
   - Publicação: a Cloudflare puxa a `main` do GitHub e roda `npx wrangler deploy --env=""`. Segredos no painel (Settings → Variables and Secrets).
   - Testes: `tests/cloudflare.test.mjs` (no `npm test`); `npx wrangler dev` + `tests/navegador/*.mjs` (compra com `RESEND_API_BASE` no Resend falso de `tests/infinitepay-falso.mjs`).

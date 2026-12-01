@@ -2,7 +2,7 @@
 
 O site (páginas, imagens, vídeo) e as funções do servidor (pedido, aviso da InfinitePay, e-mail de acesso, área da cliente) rodam num **Worker** da Cloudflare, no plano gratuito. A Cloudflare publica sozinha a cada envio para a branch `main` do GitHub.
 
-- **postagi** → https://postagi.com.br (as vendas de verdade)
+- **natalnoar** → https://postagi.com.br (as vendas de verdade)
 - **postagi-previa** → `https://postagi-previa.<sua-conta>.workers.dev` (só para a compra de teste de R$ 1,00)
 
 Chaves e senhas ficam **só no painel da Cloudflare**, em cada Worker: **Settings → Variables and Secrets → Add**, com o tipo **Secret**. Nunca no código, no chat ou por mensagem.
@@ -20,13 +20,13 @@ Chaves e senhas ficam **só no painel da Cloudflare**, em cada Worker: **Setting
 ## Parte B: publicar o site
 1. No painel: **Compute (Workers)** → **Workers & Pages** → **Create** → **Import a repository** → conecte o GitHub e escolha **arthurmarcon1/natalnoar**.
 2. Configuração:
-   - **Project name:** `postagi` (precisa ser igual ao `name` do `wrangler.jsonc`)
+   - **Project name:** `natalnoar` (igual ao `name` do `wrangler.jsonc`)
    - **Production branch:** `main`
    - **Build command:** deixe vazio
    - **Deploy command:** `npx wrangler deploy --env=""`
    - **Non-production branch deploy command:** deixe o padrão (`npx wrangler versions upload`)
-3. **Deploy**. Em um ou dois minutos o site abre em `https://postagi.<sua-conta>.workers.dev`.
-4. Domínio: Worker **postagi** → **Settings** → **Domains & Routes** → **Add** → **Custom domain** → `postagi.com.br` → **Add**. Repita com `www.postagi.com.br`. O cadeado (HTTPS) sai sozinho.
+3. **Deploy**. Em um ou dois minutos o site abre em `https://natalnoar.<sua-conta>.workers.dev`.
+4. Domínio: Worker **natalnoar** → **Settings** → **Domains & Routes** → **Add** → **Custom domain** → `postagi.com.br` → **Add**. Repita com `www.postagi.com.br`. O cadeado (HTTPS) sai sozinho.
 
 ## Parte C: e-mail de acesso (Resend)
 1. Crie a conta gratuita em **resend.com** → **Domains** → **Add Domain** → `postagi.com.br`.
@@ -34,8 +34,8 @@ Chaves e senhas ficam **só no painel da Cloudflare**, em cada Worker: **Setting
 3. Clique em **Verify** até ficar **Verified**.
 4. **API Keys** → **Create API Key** (permissão de envio). Ela aparece uma vez só: vai direto para o painel da Cloudflare na parte D.
 
-## Parte D: segredos do site de vendas (Worker postagi)
-Worker **postagi** → **Settings** → **Variables and Secrets** → **Add**:
+## Parte D: segredos do site de vendas (Worker natalnoar)
+Worker **natalnoar** → **Settings** → **Variables and Secrets** → **Add**:
 
 | Nome | Tipo | Valor |
 |---|---|---|
@@ -55,7 +55,7 @@ A InfinitePay não tem ambiente de testes. A prévia cobra R$ 1,00 de verdade em
    - **Project name:** `postagi-previa`
    - **Deploy command:** `npx wrangler deploy --env previa`
 2. Worker **postagi-previa** → **Variables and Secrets**: `ACESSO_SECRET` (gere **outro**), `INFINITEPAY_API_KEY`, `INFINITEPAY_HANDLE`, `RESEND_API_KEY`, `EMAIL_REMETENTE` e `PRECO_TESTE_CENTAVOS` = `100` (Text). **Não** cadastre `SITE_URL` aqui.
-   (`AMBIENTE=previa` já vem do `wrangler.jsonc`; é ele que libera o preço de teste. No Worker `postagi`, o preço de teste nunca vale.)
+   (`AMBIENTE=previa` já vem do `wrangler.jsonc`; é ele que libera o preço de teste. No Worker `natalnoar`, o preço de teste nunca vale.)
 3. No celular, abra `https://postagi-previa.<sua-conta>.workers.dev`:
    - **Presentes por orçamento** → plano **Natal Pronto** → a revisão avisa "Prévia de teste: R$ 1,00".
    - Use o seu e-mail. Pague com **Pix** e **feche a aba**. Confira: o e-mail chega **uma vez**; o link abre a coleção com os 5 carrosséis.

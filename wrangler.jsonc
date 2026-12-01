@@ -3,7 +3,7 @@
 // Segredos (INFINITEPAY_*, ACESSO_SECRET, ADMIN_TOKEN, RESEND_API_KEY...) ficam no painel,
 // em Settings → Variables and Secrets, nunca aqui. Guia: docs/cloudflare.md.
 {
-  "name": "postagi",
+  "name": "natalnoar",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
