@@ -1,5 +1,7 @@
 # Pagamento com InfinitePay e liberação automática
 
+> **01/12/2026: o site foi para a Cloudflare.** Onde este guia fala em variáveis da Vercel, Preview e Protection Bypass, siga `docs/cloudflare.md` (segredos no painel da Cloudflare; prévia de teste no Worker `postagi-previa`, sem login, sem bypass). O percurso da cliente e as garantias abaixo continuam iguais.
+
 Como funciona, o que configurar em privado e como fazer a primeira compra real de teste.
 
 ## O percurso da cliente
