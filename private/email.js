@@ -2,8 +2,11 @@
    - RESEND_API_KEY + EMAIL_REMETENTE ("Natal no Ar <acesso@seudominio.com.br>"): envia pelo Resend (API HTTP).
      O Resend só entrega para qualquer destinatário com um domínio próprio verificado na conta.
    - EMAIL_SAIDA_DIR (só testes locais): grava o e-mail como .json nessa pasta, sem enviar.
-   - Sem nada configurado: não envia e avisa ({ enviado: false }); a página de retorno oferece "Reenviar". */
-import { mkdir, writeFile } from "node:fs/promises";
+   - Sem nada configurado: não envia e avisa ({ enviado: false }); a página de retorno oferece "Reenviar".
+   ENVIO ÚNICO: com uma `chave`, o mesmo e-mail não sai duas vezes. No Resend, a chave vai no cabeçalho
+   Idempotency-Key (vale 24 horas: o Resend devolve a mesma resposta sem enviar de novo). Na pasta local,
+   a chave vira o nome do arquivo. */
+import { mkdir, writeFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -33,18 +36,22 @@ Natal no Ar`;
   return { para, assunto, texto, html };
 }
 
-export async function enviarEmail(msg) {
+export async function enviarEmail(msg, { chave = "" } = {}) {
   const { RESEND_API_KEY, EMAIL_REMETENTE, EMAIL_SAIDA_DIR } = process.env;
   if (EMAIL_SAIDA_DIR) {
     await mkdir(EMAIL_SAIDA_DIR, { recursive: true });
-    const arq = join(EMAIL_SAIDA_DIR, `${Date.now()}-${msg.para.replace(/[^a-z0-9]/gi, "_")}.json`);
+    const nome = chave ? `chave-${chave.replace(/[^a-z0-9-]/gi, "_")}` : `${Date.now()}-${msg.para.replace(/[^a-z0-9]/gi, "_")}`;
+    const arq = join(EMAIL_SAIDA_DIR, `${Date.now()}-${nome}.json`);
+    if (chave) { if ((await readdir(EMAIL_SAIDA_DIR)).some(f => f.endsWith(`-${nome}.json`))) return { enviado: true, via: "pasta-local", repetido: true }; }
     await writeFile(arq, JSON.stringify(msg, null, 2));
     return { enviado: true, via: "pasta-local", arquivo: arq };
   }
   if (!RESEND_API_KEY || !EMAIL_REMETENTE) return { enviado: false, motivo: "E-mail ainda não configurado (RESEND_API_KEY e EMAIL_REMETENTE)." };
   try {
-    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${RESEND_API_KEY}`, "content-type": "application/json" },
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${RESEND_API_KEY}`, "content-type": "application/json", ...(chave ? { "idempotency-key": chave } : {}) },
       body: JSON.stringify({ from: EMAIL_REMETENTE, to: [msg.para], subject: msg.assunto, text: msg.texto, html: msg.html }) });
+    // 409 com a mesma chave: outro aviso do mesmo pagamento está enviando este e-mail agora. Não envia de novo.
+    if (r.status === 409) { const d = await r.json().catch(() => ({})); if (/concurrent/.test(JSON.stringify(d))) return { enviado: true, via: "resend", repetido: true }; }
     if (!r.ok) return { enviado: false, motivo: `O serviço de e-mail recusou o envio (HTTP ${r.status}).` };
     return { enviado: true, via: "resend" };
   } catch { return { enviado: false, motivo: "Falha de conexão com o serviço de e-mail." }; }

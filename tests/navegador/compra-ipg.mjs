@@ -56,7 +56,7 @@ await ctx.close();
 const t1 = (await trans()).find(t => t.status === "APPROVED");
 const n1 = emails().length; await fetch(`${IPG}_aviso/${t1.id}`, { method: "POST" });
 const rep = emails().slice(n1);
-ok(rep.length <= 1 && (!rep.length || linkDe(rep[0]) === linkDe(e1[0])), "aviso repetido: o mesmo link, nenhum acesso novo");
+ok(rep.length === 0, "aviso repetido: nenhum e-mail novo");
 
 /* 4. cartão recusado: nada liberado, orientação para tentar de novo */
 ctx = await celular(); p = await nova(ctx);

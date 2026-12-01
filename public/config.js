@@ -25,6 +25,14 @@
    ===================================================================== */
 export const SITE = {
   nome: "Natal no Ar",
+  /* POSTAGI é a marca da plataforma; cada coleção é uma temporada de campanhas.
+     Para lançar uma nova coleção, acrescente um item em "colecoes" (status "atual" ou
+     "em-breve"). A página inicial monta os cartões a partir daqui. */
+  marca: "POSTAGI",
+  colecoes: [
+    { id: "natal-no-ar", numero: "01", nome: "Natal no Ar", temporada: "Natal e Réveillon", status: "atual", link: "#campanhas",
+      resumo: "Carrosséis, roteiros de Reels, Stories e calendário para vender no fim de ano." },
+  ],
   precoCampanha: 89.90,
   /* Cartões dos planos: "qtd" vai em destaque; "itens" logo abaixo; "destaque" é a frase de venda.
      "incluemTodos" aparece uma vez, abaixo dos cartões. */

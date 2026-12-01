@@ -18,7 +18,10 @@
      INFINITEPAY_API_KEY   opcional (inchk_...): link de pagamento único e com validade
      SITE_URL              ex.: https://natal-no-ar.vercel.app
      RESEND_API_KEY, EMAIL_REMETENTE   envio do e-mail com o acesso (private/email.js)
-     PRECO_TESTE_CENTAVOS  opcional: preço de um pedido de TESTE criado com o ADMIN_TOKEN (ex.: 100 = R$ 1,00)
+     PRECO_TESTE_CENTAVOS  opcional: preço de um pedido de TESTE (ex.: 100 = R$ 1,00). Na PRÉVIA da Vercel
+                           (VERCEL_ENV=preview) vale para todos os pedidos; em produção, só com o ADMIN_TOKEN.
+     VERCEL_AUTOMATION_BYPASS_SECRET  (a Vercel cria; Settings → Deployment Protection → Protection Bypass for
+                           Automation): na prévia, protegida por login, deixa o aviso da InfinitePay chegar.
      INFINITEPAY_API_BASE  só para testes locais (simulador); padrão https://api.checkout.infinitepay.io
    ===================================================================== */
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -37,6 +40,9 @@ export const mascararEmail = e => { const [u, d] = String(e).split("@"); return 
 /* campanhas à venda (status disponível + conteúdo pago existente) e preço de cada plano em centavos */
 export const CAMPANHAS_A_VENDA = () => Object.keys(CAMPANHAS).filter(id => { const t = temaPorId(SITE, id); return t && t.status === "disponivel"; });
 export const centavos = plano => Math.round(plano.preco * 100);
+export const naPrevia = () => process.env.VERCEL_ENV === "preview";
+/* preço de teste da prévia (todos os pedidos), em centavos; 0 = preço normal */
+export const precoTestePrevia = () => { const v = Number(process.env.PRECO_TESTE_CENTAVOS); return naPrevia() && v >= 100 ? Math.round(v) : 0; };
 
 /* ---------- pedido assinado ---------- */
 export function criarPedido({ campanha, plano: planoId, email, teste = false }, segredo, agora = Date.now()) {
@@ -46,7 +52,7 @@ export function criarPedido({ campanha, plano: planoId, email, teste = false }, 
   if (!plano) throw Object.assign(new Error("Plano desconhecido."), { status: 400 });
   email = String(email || "").trim().toLowerCase();
   if (!EMAIL_OK(email)) throw Object.assign(new Error("E-mail inválido."), { status: 400 });
-  const testePreco = teste ? Number(process.env.PRECO_TESTE_CENTAVOS) : 0;
+  const testePreco = teste || precoTestePrevia() ? Number(process.env.PRECO_TESTE_CENTAVOS) : 0;
   const valor = testePreco >= 100 ? Math.round(testePreco) : centavos(plano);   // mínimo da InfinitePay: R$ 1,00
   // formato curto (o limite do order_nsu não é documentado): campanha~plano~valor~e-mail~data(base 36)~teste
   const dados = b64([campanha, plano.id, valor, email, Math.floor(agora / 1000).toString(36), valor !== centavos(plano) ? 1 : 0].join("~"));
@@ -75,7 +81,7 @@ export async function criarLink(pedido, { base, segredo }) {
     handle, order_nsu: pedido.nsu,
     items: [{ quantity: 1, price: pedido.valor, description: `Natal no Ar · ${pedido.tema.nome} · ${pedido.plano.nome}${pedido.teste ? " (teste)" : ""}` }],
     redirect_url: `${base}/retorno.html`,
-    webhook_url: `${base}/api/infinitepay?k=${tokenWebhook(segredo)}`,
+    webhook_url: `${base}/api/infinitepay?k=${tokenWebhook(segredo)}${naPrevia() && process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? `&x-vercel-protection-bypass=${encodeURIComponent(process.env.VERCEL_AUTOMATION_BYPASS_SECRET)}` : ""}`,
     customer: { email: pedido.email }
   };
   // com a API Key: link de pagamento único, válido por 2 dias, Pix e cartão (o cartão não pode ser desligado)

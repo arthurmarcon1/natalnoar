@@ -6,13 +6,13 @@
    Teste com valor baixo: cabeçalho x-admin-token + { teste: true } usa PRECO_TESTE_CENTAVOS. */
 import { json, lerCorpo } from "./_http.js";
 import { segredoConfere } from "../private/acesso.js";
-import { criarPedido, criarLink, resumoPedido, baseDoSite, tokenWebhook } from "../private/pagamento.js";
+import { criarPedido, criarLink, resumoPedido, baseDoSite, tokenWebhook, precoTestePrevia } from "../private/pagamento.js";
 import { provedorAtivo, formularioIPG } from "../private/ipg.js";
 
 export default async function handler(req, res) {
   const segredoOk = !!(process.env.ACESSO_SECRET && process.env.ACESSO_SECRET.length >= 32);
   // GET: a revisão do pedido mostra o WhatsApp enquanto o pagamento online não estiver configurado
-  if (req.method === "GET") { const p = segredoOk ? provedorAtivo() : null; return json(res, 200, { ativo: !!p, provedor: p }); }
+  if (req.method === "GET") { const p = segredoOk ? provedorAtivo() : null, t = p ? precoTestePrevia() : 0; return json(res, 200, { ativo: !!p, provedor: p, ...(t ? { testeCentavos: t } : {}) }); }
   if (req.method !== "POST") return json(res, 405, { erro: "Método não permitido." }, { Allow: "GET, POST" });
   let corpo; try { corpo = JSON.parse((await lerCorpo(req)) || "{}"); } catch { return json(res, 400, { erro: "Pedido inválido." }); }
   const email = String(corpo.email || "").trim().toLowerCase();
