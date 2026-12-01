@@ -4,8 +4,12 @@
 //   GET  /pagar/<id>            página de pagamento falsa (Pix, cartão aprovado, cartão recusado, pagar e fechar a aba)
 //   POST /_webhook/<id>         reenvia o aviso (confirmação repetida)
 //   GET  /_links                estado, para os testes
+//   POST /emails                Resend falso (com RESEND_API_BASE=http://localhost:8790 no site e EMAIL_SAIDA_DIR aqui):
+//                               respeita o Idempotency-Key e grava cada e-mail na pasta, no mesmo formato do envio local.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 const porta = +process.argv[2] || 8790, HANDLE = process.env.INFINITEPAY_HANDLE || "natalnoar-teste";
 const links = new Map();
 const lerJSON = req => new Promise(ok => { let s = ""; req.on("data", c => s += c); req.on("end", () => { try { ok(JSON.parse(s || "{}")); } catch { ok(null); } }); });
@@ -26,6 +30,15 @@ createServer(async (req, res) => {
     const id = randomUUID().slice(0, 8), preco = it.price;
     links.set(id, { id, corpo: b, preco, pago: false, slug: `fat-${id}`, transacao: null, metodo: null, avisos: [] });
     return responder(res, 200, { url: `http://localhost:${porta}/pagar/${id}` });
+  }
+  if (req.method === "POST" && url.pathname === "/emails") {
+    const pasta = process.env.EMAIL_SAIDA_DIR, b = await lerJSON(req), chave = req.headers["idempotency-key"] || "";
+    if (!pasta || !b || !/^Bearer .+/.test(req.headers.authorization || "")) return responder(res, 401, { name: "missing_api_key" });
+    mkdirSync(pasta, { recursive: true });
+    const nome = chave ? `chave-${chave.replace(/[^a-z0-9-]/gi, "_")}` : `${Date.now()}-${String(b.to).replace(/[^a-z0-9]/gi, "_")}`;
+    if (chave && readdirSync(pasta).some(f => f.endsWith(`-${nome}.json`))) return responder(res, 200, { id: nome });
+    writeFileSync(join(pasta, `${Date.now()}-${nome}.json`), JSON.stringify({ para: b.to[0], assunto: b.subject, texto: b.text, html: b.html, de: b.from }, null, 2));
+    return responder(res, 200, { id: nome });
   }
   if (req.method === "POST" && url.pathname === "/payment_check") {
     const b = await lerJSON(req) || {};

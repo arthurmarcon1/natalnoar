@@ -19,7 +19,7 @@
      SITE_URL              ex.: https://natal-no-ar.vercel.app
      RESEND_API_KEY, EMAIL_REMETENTE   envio do e-mail com o acesso (private/email.js)
      PRECO_TESTE_CENTAVOS  opcional: preço de um pedido de TESTE (ex.: 100 = R$ 1,00). Na PRÉVIA da Vercel
-                           (VERCEL_ENV=preview) vale para todos os pedidos; em produção, só com o ADMIN_TOKEN.
+                           (VERCEL_ENV=preview na Vercel ou AMBIENTE=previa na Cloudflare) vale para todos os pedidos; em produção, só com o ADMIN_TOKEN.
      VERCEL_AUTOMATION_BYPASS_SECRET  (a Vercel cria; Settings → Deployment Protection → Protection Bypass for
                            Automation): na prévia, protegida por login, deixa o aviso da InfinitePay chegar.
      INFINITEPAY_API_BASE  só para testes locais (simulador); padrão https://api.checkout.infinitepay.io
@@ -40,7 +40,8 @@ export const mascararEmail = e => { const [u, d] = String(e).split("@"); return 
 /* campanhas à venda (status disponível + conteúdo pago existente) e preço de cada plano em centavos */
 export const CAMPANHAS_A_VENDA = () => Object.keys(CAMPANHAS).filter(id => { const t = temaPorId(SITE, id); return t && t.status === "disponivel"; });
 export const centavos = plano => Math.round(plano.preco * 100);
-export const naPrevia = () => process.env.VERCEL_ENV === "preview";
+/* Prévia de teste: na Vercel, VERCEL_ENV=preview; na Cloudflare, AMBIENTE=previa (Worker postagi-previa). */
+export const naPrevia = () => process.env.VERCEL_ENV === "preview" || process.env.AMBIENTE === "previa";
 /* preço de teste da prévia (todos os pedidos), em centavos; 0 = preço normal */
 export const precoTestePrevia = () => { const v = Number(process.env.PRECO_TESTE_CENTAVOS); return naPrevia() && v >= 100 ? Math.round(v) : 0; };
 

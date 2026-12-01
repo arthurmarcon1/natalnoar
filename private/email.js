@@ -1,7 +1,9 @@
 /* E-mail com o link de acesso, depois do pagamento confirmado.
    - RESEND_API_KEY + EMAIL_REMETENTE ("Natal no Ar <acesso@seudominio.com.br>"): envia pelo Resend (API HTTP).
      O Resend só entrega para qualquer destinatário com um domínio próprio verificado na conta.
-   - EMAIL_SAIDA_DIR (só testes locais): grava o e-mail como .json nessa pasta, sem enviar.
+   - EMAIL_SAIDA_DIR (só testes locais em Node): grava o e-mail como .json nessa pasta, sem enviar.
+   - RESEND_API_BASE (só testes): troca o endereço da API do Resend por um simulador
+     (tests/infinitepay-falso.mjs), usado no teste com o simulador da Cloudflare.
    - Sem nada configurado: não envia e avisa ({ enviado: false }); a página de retorno oferece "Reenviar".
    ENVIO ÚNICO: com uma `chave`, o mesmo e-mail não sai duas vezes. No Resend, a chave vai no cabeçalho
    Idempotency-Key (vale 24 horas: o Resend devolve a mesma resposta sem enviar de novo). Na pasta local,
@@ -48,7 +50,7 @@ export async function enviarEmail(msg, { chave = "" } = {}) {
   }
   if (!RESEND_API_KEY || !EMAIL_REMETENTE) return { enviado: false, motivo: "E-mail ainda não configurado (RESEND_API_KEY e EMAIL_REMETENTE)." };
   try {
-    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: `Bearer ${RESEND_API_KEY}`, "content-type": "application/json", ...(chave ? { "idempotency-key": chave } : {}) },
+    const r = await fetch(`${(process.env.RESEND_API_BASE || "https://api.resend.com").replace(/\/$/, "")}/emails`, { method: "POST", headers: { authorization: `Bearer ${RESEND_API_KEY}`, "content-type": "application/json", ...(chave ? { "idempotency-key": chave } : {}) },
       body: JSON.stringify({ from: EMAIL_REMETENTE, to: [msg.para], subject: msg.assunto, text: msg.texto, html: msg.html }) });
     // 409 com a mesma chave: outro aviso do mesmo pagamento está enviando este e-mail agora. Não envia de novo.
     if (r.status === 409) { const d = await r.json().catch(() => ({})); if (/concurrent/.test(JSON.stringify(d))) return { enviado: true, via: "resend", repetido: true }; }
