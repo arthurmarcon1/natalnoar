@@ -26,7 +26,7 @@ test("configuração: preço, modo de compra e públicos", () => {
   assert.equal(SITE.precoCampanha, 89.90);
   assert.equal(L.fmtBRL(SITE.precoCampanha), "R$ 89,90");
   assert.ok(["revisao", "checkout"].includes(SITE.modoCompra));
-  assert.match(SITE.whatsappVendas, /^\d{12,13}$/);
+  assert.match(SITE.whatsappVendas, /^(\d{12,13})?$/, "vazio enquanto o número não for confirmado");
   assert.deepEqual(SITE.publicos.map(p => p.nome), ["Tenho uma loja", "Presto um serviço"]);
   assert.deepEqual(L.temasDoPublico(SITE, "loja").map(t => t.nome),
     ["Presentes por orçamento", "Looks para celebrar", "Favoritos da loja", "Natal de última hora", "Looks para a virada"]);
@@ -65,7 +65,7 @@ test("planos: três compras únicas com preço final, totais e o que acrescentam
 });
 
 test("compra: nome e preço exatos do plano na revisão e no checkout, nunca \"em breve\"", () => {
-  const teste = { ...SITE, pagamento: "whatsapp", modoCompra: "revisao" }, lancamento = { ...SITE, pagamento: "whatsapp", modoCompra: "checkout" };
+  const teste = { ...SITE, pagamento: "whatsapp", modoCompra: "revisao", whatsappVendas: "5500900000000" }, lancamento = { ...SITE, pagamento: "whatsapp", modoCompra: "checkout", whatsappVendas: "5500900000000" }; // número fictício do teste
   // InfinitePay: a compra sempre passa pela revisão do pedido (onde a cliente informa o e-mail do acesso)
   for (const p of SITE.planos) { const r = L.estadoCompra(L.temaPorId(SITE, "presentes-por-orcamento"), p, { ...SITE, pagamento: "infinitepay", modoCompra: "checkout" });
     assert.equal(r.tipo, "revisao"); assert.equal(r.href, `#pedido/presentes-por-orcamento/${p.id}`); assert.equal(r.rotulo, `Comprar ${p.nome} · ${L.fmtBRL(p.preco)}`); }
@@ -97,7 +97,10 @@ test("contato da gestão: número, link, vazio", () => {
   assert.equal(L.linkContato("55 55 9940-8766", "Olá"), "https://wa.me/555599408766?text=Ol%C3%A1");
   assert.equal(L.linkContato("https://wa.me/5555999999999", "Oi"), "https://wa.me/5555999999999?text=Oi");
   assert.equal(L.linkContato("https://calendly.com/arthur", "Oi"), "https://calendly.com/arthur");
-  assert.ok(L.linkContato(SITE.contatoGestao, SITE.mensagemGestao).startsWith("https://wa.me/"));
+  // contato pendente: vazio até a equipe confirmar o número (nada de número completado por suposição)
+  const lg = L.linkContato(SITE.contatoGestao, SITE.mensagemGestao);
+  assert.ok(lg === null || lg.startsWith("https://"));
+  for (const m of [SITE.mensagemCompra, SITE.mensagemGestao]) assert.ok(m.startsWith("Olá, equipe POSTAGI!"), m);
 });
 
 test("kit: 11 roteiros e 8 sequências por coleção, ligados aos carrosséis do catálogo", async () => {

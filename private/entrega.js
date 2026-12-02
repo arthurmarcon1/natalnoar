@@ -10,6 +10,6 @@ export const chaveDeEnvio = (pedido, reenvio = false, agora = Date.now()) =>
   `acesso-${createHash("sha256").update(pedido.nsu).digest("hex").slice(0, 40)}${reenvio ? `-reenvio-${Math.floor(agora / 60000)}` : ""}`;
 
 export async function entregar(pedido, acesso, { reenvio = false } = {}) {
-  const ajuda = SITE.whatsappVendas ? linkContato(SITE.whatsappVendas, `Olá! Comprei ${pedido.tema.nome} (${pedido.plano.nome}) e preciso de ajuda com o acesso.`) : "";
+  const ajuda = SITE.whatsappVendas ? linkContato(SITE.whatsappVendas, `Olá, equipe POSTAGI! Comprei ${pedido.tema.nome} (${pedido.plano.nome}) e preciso de ajuda com o acesso.`) : "";
   return enviarEmail(montarEmail({ para: pedido.email, link: acesso.link, campanha: pedido.tema.nome, plano: pedido.plano.nome, ajuda }), { chave: chaveDeEnvio(pedido, reenvio) });
 }

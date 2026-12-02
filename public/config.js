@@ -65,9 +65,12 @@ export const SITE = {
   // ver private/pagamento.js) ou "whatsapp" (pedido pela conversa e link de acesso gerado à mão).
   pagamento: "infinitepay",
   modoCompra: "revisao",
-  whatsappVendas: "555599408766",
-  mensagemCompra: "Olá, Arthur! Quero comprar a campanha {campanha} no plano {plano}, por {preco}. Como faço o pagamento?",
-  contatoGestao: "555599408766",
+  /* PENDENTE (02/12/2026): o número antigo (555599408766) tem só 8 dígitos depois do DDD e não foi confirmado.
+     Vazio = os links de WhatsApp ficam ocultos no site e no e-mail. Preencha com DDI + DDD + número (13 dígitos
+     para celular, ex.: "55559XXXXXXXX") quando a equipe confirmar. */
+  whatsappVendas: "",
+  mensagemCompra: "Olá, equipe POSTAGI! Quero comprar a campanha {campanha} no plano {plano}, por {preco}. Como faço o pagamento?",
+  contatoGestao: "",
   // Vídeo "Veja como editar sua campanha" na página inicial (gravação do editor com narração).
   // Vazio = mostra uma prévia do editor e o botão "Testar o editor". Preenchido = aparece o play.
   // src: arquivo .mp4 em public/ ou link https direto; webm: versão .webm (opcional, para navegadores sem H.264); poster: capa (opcional).
@@ -76,7 +79,22 @@ export const SITE = {
      Novo vídeo: convite "Veja como eu preparo um post com uma foto da loja". */
   videoTutorial: { src: "assets/video/como-editar-postagi.mp4", webm: "assets/video/como-editar-postagi.webm", poster: "assets/video/como-editar-postagi.jpg", duracao: 42,
     convite: "Ver como trocar minha foto", legendas: "", descricao: "Vídeo de 42 segundos: como trocar a foto no editor" },
-  mensagemGestao: "Olá, Arthur! Vi o Natal no Ar e quero conversar sobre gestão mensal de conteúdo.",
+  mensagemGestao: "Olá, equipe POSTAGI! Vi o Natal no Ar e quero conversar sobre gestão mensal de conteúdo.",
+  saudacao: "Olá, equipe POSTAGI!",
+
+  /* "Quem está por trás da POSTAGI" (página inicial, entre a galeria e os planos; link no rodapé).
+     foto: retrato real (ex.: "assets/equipe/eduarda.jpg"); vazio = a seção aparece sem foto.
+     videoVertical: vídeo 9:16 mostrando uma campanha com uma foto da Chili ({ src, poster, descricao });
+     vazio = aparece o vídeo do editor (videoTutorial). */
+  quemSomos: {
+    titulo: "Quem está por trás da POSTAGI",
+    texto: "Sou a Eduarda, criadora da POSTAGI. Trabalho com marketing e estudo Marketing na PUC. Criei o Natal no Ar para ajudar lojistas e profissionais a planejar o que publicar durante as festas e adaptar cada campanha à identidade do seu negócio.",
+    nome: "Eduarda",
+    foto: "",
+    videoVertical: null
+  },
+  /* Dados comerciais do rodapé: só aparecem os campos preenchidos e confirmados. */
+  empresa: { razaoSocial: "", cnpj: "", email: "", whatsapp: "" },
 
   publicos: [
     {
