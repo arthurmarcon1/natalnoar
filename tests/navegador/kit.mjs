@@ -30,9 +30,10 @@ for (const camp of CAMPS) for (const [plano, E] of Object.entries(ESPERADO)) {
   ok(new RegExp(`^${E.c} carrosséis · ${E.r} roteiros de Reels · ${E.s} sequências de Stories`).test(await page.locator("[data-totais]").innerText()), `${tag}: ${E.c} carrosséis, ${E.r} Reels e ${E.s} Stories no topo`);
   const cals = await page.locator("[data-cal]").evaluateAll(b => b.map(x => x.dataset.cal));
   ok(JSON.stringify(cals) === JSON.stringify(E.cals), `${tag}: calendários ${cals.join(", ")}`);
-  const dias = await page.locator("[data-calv]").evaluateAll(ls => Object.fromEntries(ls.map(l => [l.dataset.calv, l.children.length])));
+  const dias = await page.locator("[data-calv]").evaluateAll(ls => Object.fromEntries(ls.map(l => [l.dataset.calv, l.querySelectorAll(".cal-dia").length])));
   ok((dias.dez || dias.quinze) === (plano === "natal-pronto" ? 10 : 15) && dias.expressa === 3 && (plano !== "natal-virada" || dias.reveillon === 5), `${tag}: dias ${JSON.stringify(dias)}`);
-  ok(await page.locator(".cal-item").evaluateAll(xs => xs.every(x => x.querySelector(".tipo") && x.querySelector(".cal-nome").textContent.trim() && /^Preparar: ./.test(x.querySelector(".prep").textContent) && x.querySelector(".cal-abrir"))), `${tag}: cada dia diz formato, título, o que preparar e tem "Abrir"`);
+  ok(await page.locator(".cal-item").evaluateAll(xs => xs.every(x => x.querySelector(".tipo") && x.querySelector(".cal-nome").textContent.trim() && /^Preparar: ./.test(x.querySelector(".prep").textContent) && (x.querySelector(".cal-abrir") || x.querySelector("[data-copiar]")))), `${tag}: cada peça do dia diz formato, título, o que preparar e tem a ação (editar, ver o roteiro ou copiar)`);
+  ok(await page.locator(`[data-calv="${E.cals[0]}"] .cal-dia[open]`).count() === 1 && (await page.locator(`[data-calv="${E.cals[0]}"] .cal-dia[open]`).getAttribute("data-dia")) === "1", `${tag}: o calendário abre no próximo dia (Dia 1)`);
   if (plano === "natal-virada") await page.screenshot({ path: `${out}/kit-${camp}-calendario.png`, fullPage: true });
   ok(await semRolagem(), `${tag}: calendário sem rolagem lateral`);
   // todos os atalhos (cada um uma vez)
@@ -79,6 +80,7 @@ ok(/Enquete/.test(await page.locator(".st-notas").innerText()) && await page.loc
 await page.locator('#estudio-stories [data-es-aba="fotos"]').click(); await page.locator('#estudio-stories [data-es-ir="1"]').click();
 await page.locator('#estudio-stories [data-es-arquivo="0"]').first().setInputFiles({ name: "minha.jpg", mimeType: "image/jpeg", buffer: readFileSync(new globalThis.URL("../../public/assets/exemplo/10-camisa.jpg", import.meta.url)) }); await w(900);
 ok((await page.evaluate(() => document.getElementById("estudio-stories").dataset.marcas)) === "limpa,limpa,limpa", "Stories do kit saem sem AMOSTRA");
+if (!(await page.locator("#estudio-stories [data-es-zip]").isVisible())) await page.locator("#estudio-stories [data-es-mais]").click();
 const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#estudio-stories [data-es-zip]").click()]);
 const zip = readFileSync(await dl.path()); const arqs = []; let p = 0;
 while (zip.readUInt32LE(p) === 0x04034b50) { const n = zip.readUInt32LE(p + 18), ln = zip.readUInt16LE(p + 26); arqs.push({ nome: zip.slice(p + 30, p + 30 + ln).toString(), dados: zip.slice(p + 30 + ln, p + 30 + ln + n) }); p += 30 + ln + n; }
@@ -96,6 +98,20 @@ await page.goto(URL + "#area/carrosseis/ate-100"); await pronto("#estudio-kit");
 ok(await page.locator("#estudio-kit [data-es-legenda]").innerText().then(t => /Loja da Bia/.test(t)), "marca digitada nos Stories aparece nos carrosséis");
 await page.goto(URL + "#area/mensagens/w-prazo"); await w(300);
 ok(await page.locator("#msg-w-prazo.alvo").count() === 1 && await page.locator(".passos li").count() >= 5, "Mensagens e tutorial");
+// calendário: abrir um dia, marcar como postado; o próximo dia passa a ser o aberto
+await page.goto(URL + "#area/calendario"); await w(400);
+const calAtual = await page.locator("[data-cal].on").getAttribute("data-cal");
+await page.locator(`[data-feito="${calAtual}:1"]`).check(); await w(400);
+ok((await page.locator(`[data-calv="${calAtual}"] .cal-dia[open]`).getAttribute("data-dia")) === "2" && await page.locator(`[data-calv="${calAtual}"] .cal-dia.feito[data-dia="1"]`).count() === 1, "calendário: marcar o Dia 1 como postado abre o Dia 2");
+const msgDia = page.locator(".cal-dia [data-copiar]").first();
+if (await msgDia.count()) { await msgDia.evaluate(b => b.closest("details").open = true); await msgDia.click(); await w(200); ok((await page.evaluate(() => navigator.clipboard.readText())).length > 20, "calendário: copiar a mensagem de WhatsApp direto do dia"); }
+const abrirDia = page.locator(`[data-calv="${calAtual}"] .cal-dia[open] .cal-abrir`).first(), destino = await abrirDia.getAttribute("href");
+await abrirDia.click(); await w(800);
+ok((await page.evaluate(() => location.hash)) === destino && await page.locator(".area-volta").count() === 1, `calendário: a peça do dia abre (${destino}) com "Voltar ao calendário"`);
+await page.locator(".area-volta").click(); await w(400);
+ok(await page.locator(`[data-feito="${calAtual}:1"]`).isChecked(), "voltar ao calendário mantém o Dia 1 marcado");
+await page.locator(`[data-calv="${calAtual}"] .cal-dia[data-dia="1"]`).evaluate(d => d.open = true);
+await page.locator(`[data-feito="${calAtual}:1"]`).uncheck(); await w(200);
 ok(!errs.length, "sem erros de JS " + errs.join(" | "));
 console.log(fails ? `${fails} FALHA(S)` : "TUDO OK");
 await browser.close();

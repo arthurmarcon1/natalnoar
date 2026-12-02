@@ -473,9 +473,10 @@ function viewCampanha(id) {
 /* barra fixa do celular na página da campanha: o preço do kit e "Ver planos"; some quando a tabela dos planos está à vista */
 function montarBarraPlanos() {
   const barra = $("[data-barra-planos]"), alvo = $("#planos"); if (!barra || !alvo || !("IntersectionObserver" in window)) return null;
-  const vistos = new Set();
-  const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)); barra.classList.toggle("fora", vistos.size > 0); }, { threshold: 0 });
-  [alvo, $(".camp-top"), $("#kit-sec")].filter(Boolean).forEach(el => io.observe(el));
+  // aparece enquanto a pessoa olha os exemplos do kit (entre o topo e os planos); some nos planos e no resto
+  const ex = $("#exemplos"), vistos = new Set();
+  const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target)); barra.classList.toggle("fora", !(vistos.has(ex) && !vistos.has(alvo))); }, { threshold: 0, rootMargin: "0px 0px -90px 0px" });
+  [alvo, ex].filter(Boolean).forEach(el => io.observe(el));
   return { destruir: () => io.disconnect() };
 }
 /* troca de plano sem redesenhar a página (mantém carrossel, Reel e Stories onde estão) */

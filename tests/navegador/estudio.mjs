@@ -30,6 +30,8 @@ const cabe = async (rotulo, n = 4, sel = "#estudio") => {
 const fecharConvite = async () => { await w(1700); if (await page.locator(".cv-folha[open]").count()) { await page.locator(".cv-folha .btn[data-cv-fechar]").click(); await w(200); } };
 /* exporta o zip e confere: 4 PNGs 1080 × 1350, em ordem, pixel a pixel iguais à prévia */
 async function exportar(rotulo, sel = "#estudio") {
+  // no celular, o .zip fica em "Mais opções" da barra de download
+  if (!(await page.locator(`${sel} [data-es-zip]`).isVisible())) await page.locator(`${sel} [data-es-mais]`).click();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.locator(`${sel} [data-es-zip]`).click()]);
   await fecharConvite();
   const zip = readFileSync(await dl.path()); writeFileSync(`${out}/${dl.suggestedFilename()}`, zip);
@@ -53,15 +55,19 @@ async function exportar(rotulo, sel = "#estudio") {
 
 /* ===== galeria ===== */
 await page.goto(URL + "#galeria", { waitUntil: "domcontentloaded" }); await w(1500);
-const gal = await page.evaluate(() => { const ids = [...document.querySelectorAll("[data-gal]")].map(i => i.dataset.gal); const por = {}; ids.forEach(x => { const c = x.split("/")[0]; por[c] = (por[c] || 0) + 1; }); return { n: ids.length, unicos: new Set(ids).size, por }; });
+const gal = await page.evaluate(() => { const ids = [...document.querySelectorAll(".gal-camp img[data-capa-carr]")].map(i => i.dataset.capaCarr.replace(":", "/")); const por = {}; ids.forEach(x => { const c = x.split("/")[0]; por[c] = (por[c] || 0) + 1; }); return { n: ids.length, unicos: new Set(ids).size, por }; });
 ok(gal.n === 110 && gal.unicos === 110 && Object.keys(gal.por).length === 10 && Object.values(gal.por).every(v => v === 11), `galeria: 110 capas reais, 10 campanhas × 11 (${gal.n})`);
-await page.locator('[data-gal="favoritos-da-loja/preco-amigo"]').scrollIntoViewIfNeeded(); await w(2500);
-ok(await page.locator('[data-gal="favoritos-da-loja/preco-amigo"]').evaluate(i => i.naturalWidth > 0), "capa desenhada ao entrar na tela");
+const capaFav = '.gal-camp img[data-capa-carr="favoritos-da-loja:preco-amigo"]';
+await page.locator(capaFav).scrollIntoViewIfNeeded(); await w(2500);
+ok(await page.locator(capaFav).evaluate(i => i.naturalWidth > 0), "capa desenhada ao entrar na tela");
 ok(await semRolagem(), "galeria sem rolagem lateral");
 await page.screenshot({ path: `${out}/galeria-favoritos.png` });
-ok(await page.locator(".gal-btn").count() === 110 && await page.locator('#gal-presentes-por-orcamento .gal-acoes a[href="#campanha/presentes-por-orcamento"]').first().isVisible() && /Comprar/.test(await page.locator("#gal-presentes-por-orcamento .gal-acoes").innerText()) && /Comprar/.test(await page.locator("#gal-favoritos-da-loja .gal-acoes").innerText()), "galeria: \"Editar grátis\" em cada capa, \"Comprar\" nas coleções à venda (as 10)");
-await page.locator('[data-gal="favoritos-da-loja/preco-amigo"]').click(); await pronto();
-ok(await page.evaluate(() => location.hash) === "#editar/favoritos-da-loja/preco-amigo" && await api(e => e.carrossel()) === "preco-amigo", "tocar na capa abre exatamente aquela composição no editor");
+ok(await page.locator(".gal-camp [data-folhear]").count() === 110 && await page.locator('#gal-presentes-por-orcamento .gal-acoes a[href="#campanha/presentes-por-orcamento"]').first().isVisible() && /planos/.test(await page.locator("#gal-favoritos-da-loja .gal-acoes").innerText()), "galeria: cada capa folheia; \"Ver o kit e os planos\" nas coleções à venda");
+// tocar na capa: folheia as 4 telas; "Testar com minha foto" abre exatamente aquela composição no editor
+await page.locator('.gal-camp [data-folhear="favoritos-da-loja:preco-amigo"]').click(); await w(1200);
+ok(await page.locator(".fl[open] .car-item canvas").count() === 4 && (await page.locator(".fl[open]").getAttribute("data-carrossel")) === "preco-amigo" && /preço é do kit inteiro/.test(await page.locator(".fl [data-fl-kit]").innerText()), "folheador: as 4 telas do carrossel e o aviso de que o preço é do kit inteiro");
+await page.locator(".fl [data-fl-testar]").click(); await pronto();
+ok(await page.evaluate(() => location.hash) === "#editar/favoritos-da-loja/preco-amigo" && await api(e => e.carrossel()) === "preco-amigo", "folheador → Testar com minha foto abre exatamente aquela composição no editor");
 
 /* ===== lojista: 5 presentes até R$ 100 ===== */
 await page.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase("nna-estudio"); });
@@ -78,8 +84,8 @@ ok((await api(e => [0, 1, 2, 3].map(i => e.medir(i).some(b => b.logo)))).every(B
 await aba("fotos"); await tela(1);
 await page.locator('[data-es-painel="fotos"] [data-es-arquivo="0"]').first().setInputFiles(jpeg("10-camisa.jpg")); await w(1700);
 { const cv = page.locator(".cv-folha[open]");
-  ok(await cv.count() === 1 && /Ficou bom com a sua foto/.test(await cv.locator("h2").innerText()) && await cv.locator(".plano").count() === 3, "1ª foto própria: sobe o convite com os 3 planos");
-  ok(await cv.locator('.plano.on[data-plano="natal-completo"] .pl-tag').count() === 1 && /Natal Completo/.test(await cv.locator("#pl-botao").innerText()), "convite: Natal Completo recomendado e já marcado");
+  ok(await cv.count() === 1 && /Ficou bom com a sua foto/.test(await cv.locator("h2").innerText()) && await cv.locator(".cmp-cab").count() === 3, "1ª foto própria: sobe o convite com a comparação dos 3 planos");
+  ok(await cv.locator('.cmp-cab.on[data-plano="natal-virada"]').count() === 1 && /Natal \+ Virada · R\$ 189,90/.test(await cv.locator("#pl-botao").innerText()), "convite: Natal + Virada (o destaque) já marcado, com o preço no botão");
   await w(1500); await page.screenshot({ path: `${out}/convite-foto.png` });
   await cv.locator('[data-plano="natal-virada"]').click(); await w(200);
   ok(/Natal \+ Virada/.test(await cv.locator("#pl-botao").innerText()) && (await cv.locator("#pl-botao a").getAttribute("href")) === "#pedido/presentes-por-orcamento/natal-virada", "convite: trocar de plano muda o botão de compra");
@@ -101,12 +107,12 @@ await page.locator('[data-es-cor="destaque"][data-hex="#1E4A35"]').click(); awai
 ok(await page.locator("[data-es-rascunho]").isVisible(), "prévia avisa que a cor ainda não foi aplicada");
 await page.locator('[data-es-aplicar="colecao"]').click(); await w(400);
 const antes = await api(e => e.estado().telas[1]);
-await page.locator("[data-es-carr]").selectOption("cara-dela"); await pronto();
+await page.locator(".es-topo").evaluate(d => d.open = true); await page.locator("[data-es-carr]").selectOption("cara-dela"); await pronto();
 ok((await api(e => e.estilo().destaque)) === "#1E4A35", "nova cor aplicada a outro carrossel da coleção");
-await page.locator("[data-es-carr]").selectOption("ultimos-dias"); await pronto();
+await page.locator(".es-topo").evaluate(d => d.open = true); await page.locator("[data-es-carr]").selectOption("ultimos-dias"); await pronto();
 const rev = await api(e => e.estilo());
 ok(rev.destaque === "#1E4A35" && rev.fundo === "#5C0F1F", "Réveillon recebe a cor nova e mantém o próprio fundo");
-await page.locator("[data-es-carr]").selectOption("ate-100"); await pronto();
+await page.locator(".es-topo").evaluate(d => d.open = true); await page.locator("[data-es-carr]").selectOption("ate-100"); await pronto();
 const depois = await api(e => e.estado().telas[1]);
 ok(JSON.stringify(depois.aj) === JSON.stringify(antes.aj) && depois.p[0] === 1 && (await api(e => e.estado().telas[0].c.valor)) === "R$ 150", "fotos, enquadramento, textos e preços mantidos depois da aplicação em lote");
 await aba("estilo");
@@ -162,12 +168,11 @@ await cabe("Réveillon");
 await page.locator(".es-previa").screenshot({ path: `${out}/reveillon-previa.png` });
 const arqRev = await exportar("Réveillon"); writeFileSync(`${out}/reveillon-01.png`, arqRev[0].dados);
 
-/* ===== planos: capas reais por nível, tocar abre o editor ===== */
-await page.goto(URL + "#campanha/presentes-por-orcamento"); await w(500); await page.locator("#planos").scrollIntoViewIfNeeded(); await w(3000);
-const niv = await page.locator("[data-capas]").evaluateAll(bs => bs.map(b => b.querySelectorAll("a[data-capa-link] img").length));
-ok(niv.join() === "5,3,3", `planos: capas reais 5 / +3 / +3 (${niv.join()})`);
-await page.locator('[data-capas="3"] a[data-capa-link]').first().click(); await pronto();
-ok(/^#editar\/presentes-por-orcamento\/cores-virada$/.test(await page.evaluate(() => location.hash)), "capa do plano abre a composição no editor");
+/* ===== planos: comparação em 3 colunas, Natal + Virada com capa de Natal e de Réveillon ===== */
+await page.goto(URL + "#campanha/presentes-por-orcamento"); await w(500); await page.locator("#planos").scrollIntoViewIfNeeded(); await w(2500);
+const cols = await page.locator("#planos [data-col]").evaluateAll(xs => xs.map(x => x.textContent.trim()));
+ok(cols.slice(0, 9).join() === "5,8,11,5,8,11,5,5,8", `planos: quantidades reais nas 3 colunas (${cols.slice(0, 9).join()})`);
+ok(await page.locator("#planos .cmp-virada img").evaluateAll(is => is.length === 2 && is.every(i => i.naturalWidth > 0)) && /15 dias de Natal \+ 5 dias de Ano-Novo/.test(await page.locator("#planos .cmp-virada").innerText()), "Natal + Virada: capa de Natal, capa de Réveillon e “15 dias de Natal + 5 dias de Ano-Novo”");
 
 /* ===== área paga: Natal Completo, sem marca-d'água ===== */
 if (process.env.ADMIN_TOKEN) {
@@ -178,7 +183,7 @@ if (process.env.ADMIN_TOKEN) {
   await page.locator('#estudio-kit [data-es-arquivo="0"]').first().setInputFiles(jpeg("10-camisa.jpg")); await w(800);
   ok((await page.evaluate(() => document.getElementById("estudio-kit").dataset.marcas)) === "limpa,limpa,limpa,limpa", "kit pago: foto própria sem AMOSTRA");
   ok(/Reel ·/.test(await page.locator("#do-tema").innerText()), "área: atalho para o Reel do mesmo tema ao lado do carrossel");
-  await page.locator("#estudio-kit [data-es-carr]").selectOption("equipe"); await pronto("#estudio-kit");
+  await page.locator("#estudio-kit .es-topo").evaluate(d => d.open = true); await page.locator("#estudio-kit [data-es-carr]").selectOption("equipe"); await pronto("#estudio-kit");
   ok(/O que a equipe daria/.test(await page.locator("#do-tema").innerText()), "trocar de carrossel troca o atalho do tema");
   await exportar("kit", "#estudio-kit");
 }
