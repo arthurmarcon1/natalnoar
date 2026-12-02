@@ -530,7 +530,7 @@ function viewPedido(id, planoId) {
     <p class="eyebrow">Revisão do pedido</p>
     <h1>Confira antes de pagar</h1>
     <div class="recibo" data-pedido="${tema.id}/${plano.id}">
-      <div class="rc-linha"><span><small>Campanha</small><b>${esc(tema.nome)}</b><small>${tema.publico === "loja" ? "Para lojistas" : "Para prestadoras de serviço"}</small></span></div>
+      <div class="rc-linha"><span><small>Kit da coleção</small><b>${esc(tema.nome)}</b><small>${tema.publico === "loja" ? "Para lojistas" : "Para prestadoras de serviço"}</small></span></div>
       <div class="rc-linha rc-plano"><span><small>Plano</small><b>${esc(plano.nome)}</b></span><b class="num">${fmtBRL(plano.preco)}</b></div>
       <ul class="rc-itens">${[...entregasDoPlano(plano), ...extras, ...virada].map(a => `<li>${esc(a)}</li>`).join("")}</ul>
       <div class="rc-total"><span>Total</span><b class="num">${fmtBRL(plano.preco)}</b></div>
@@ -546,12 +546,14 @@ const ajudaWhatsApp = msg => linkContato(SITE.whatsappVendas, msg) || "";
 function formPagamento(tema, plano) {
   const ajuda = ajudaWhatsApp(`Olá! Tenho uma dúvida sobre a compra de ${tema.nome} (${plano.nome}).`);
   return `<form class="pg-form" hidden data-pagar data-camp="${tema.id}" data-plano-pedido="${plano.id}" novalidate>
+    <div class="pd-acesso"><h2 class="pd-acesso-t">Como você recebe o acesso</h2>
+      <ol class="pd-passos"><li>Informe o e-mail que vai receber o acesso.</li><li>Pague com <b>Pix</b> ou cartão na página segura da InfinitePay.</li><li>Assim que o pagamento é confirmado, o botão <b>Abrir minha campanha</b> aparece na tela e o link de acesso chega no seu e-mail.</li></ol></div>
     <label class="campo"><span>E-mail que vai receber o acesso</span><input type="email" name="email" autocomplete="email" inputmode="email" required maxlength="120" placeholder="voce@email.com"></label>
     <label class="campo"><span>Confirme o e-mail</span><input type="email" name="confirmacao" autocomplete="off" inputmode="email" required maxlength="120" placeholder="digite de novo"></label>
     <p class="pg-erro" role="alert" hidden></p>
     <button class="btn grande block" type="submit"><span>Continuar para o pagamento · <span class="nw">${fmtBRL(plano.preco)}</span></span></button>
     <p class="pg-metodos" data-pg-metodos>Você paga na página segura do provedor de pagamento e volta para cá.</p>
-    <p class="aviso-pedido" role="note">Compra única, sem mensalidade. Assim que o pagamento for confirmado, o botão <b>Abrir minha campanha</b> aparece na tela e o link de acesso chega no seu e-mail, mesmo se você fechar esta página.</p>
+    <p class="aviso-pedido" role="note">Compra única, sem mensalidade. O e-mail chega mesmo se você fechar esta página depois de pagar.</p>
     ${ajuda ? `<p class="hint">Dúvidas? <a href="${esc(ajuda)}" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a>.</p>` : ""}
   </form>`;
 }
@@ -569,12 +571,15 @@ async function prepararPagamento() {
     }
     const m = f.querySelector("[data-pg-metodos]");
     if (m) m.innerHTML = provedor === "ipg" ? "Você paga na <b>página segura do Sicredi</b> e volta para cá. Os dados do cartão não passam pelo nosso site." : "<b>Pix</b> na hora, ou cartão de crédito. Você paga na página segura da InfinitePay e volta para cá.";
+    if (provedor === "ipg") { const pa = f.querySelector(".pd-passos li:nth-child(2)"); if (pa) pa.innerHTML = "Pague com cartão na página segura do Sicredi."; }
     f.hidden = false; return;
   }
   const tema = temaPorId(SITE, f.dataset.camp), plano = planoPorId(SITE, f.dataset.planoPedido);
   const w = ajudaWhatsApp(String(SITE.mensagemCompra || "").replaceAll("{campanha}", tema.nome).replaceAll("{plano}", plano.nome).replaceAll("{preco}", fmtBRL(plano.preco)));
-  f.outerHTML = `<p class="aviso-pedido" role="note"><b>Nenhum pagamento foi feito.</b> O pedido é finalizado pelo WhatsApp: a gente confirma o pagamento e envia o seu link de acesso.</p>
-    ${w ? `<a class="btn grande block" href="${esc(w)}" target="_blank" rel="noopener" data-checkout><span>Continuar pelo WhatsApp · <span class="nw">${fmtBRL(plano.preco)}</span></span></a>` : `<p class="aviso">O checkout ainda não foi configurado.</p>`}`;
+  // sem pagamento online no servidor: segue pelo WhatsApp, se o número estiver confirmado; senão, diz o que fazer
+  f.outerHTML = w ? `<p class="aviso-pedido" role="note"><b>Nenhum pagamento foi feito.</b> O pedido é finalizado pelo WhatsApp: a equipe POSTAGI confirma o pagamento e envia o seu link de acesso.</p>
+    <a class="btn grande block" href="${esc(w)}" target="_blank" rel="noopener" data-checkout><span>Continuar pelo WhatsApp · <span class="nw">${fmtBRL(plano.preco)}</span></span></a>`
+    : `<p class="aviso" role="note" data-sem-pagamento><b>O pagamento online não está disponível agora.</b> Nada foi cobrado. Tente de novo em alguns minutos.</p>`;
 }
 async function enviarPedido(form) {
   const erro = form.querySelector(".pg-erro"), btn = form.querySelector("button[type=submit]"), f = new FormData(form);
@@ -712,7 +717,7 @@ function montarGaleria(id) {
    Rotas: #area (calendário), #area/carrosseis[/<id>], #area/reels[/<id>], #area/stories[/<id>],
           #area/calendario, #area/mensagens[/<id>]. O calendário abre cada material pelo atalho. */
 const TOKEN_K = "nna-acesso";
-const ABAS_AREA = [["calendario", "Calendário"], ["carrosseis", "Carrosséis"], ["reels", "Reels"], ["stories", "Stories"]];
+const ABAS_AREA = [["calendario", "Calendário"], ["carrosseis", "Carrosséis"], ["reels", "Reels"], ["stories", "Stories"], ["mensagens", "Mensagens"]];
 const FMT = { carrossel: ["Carrossel", "carrosseis"], reel: ["Reel", "reels"], stories: ["Stories", "stories"], whatsapp: ["WhatsApp", "mensagens"] };
 const grupoDoNivel = n => (GRUPOS.find(([k]) => k === n) || [, ""])[1];
 /* nome exato de uma peça do kit (o calendário nunca guarda o nome, só a referência) */
@@ -767,17 +772,33 @@ function notasStories(seq) {
       ${a.pergunta ? copiar(`${id}-p`, a.pergunta, "Copiar pergunta") : ""}${a.respostas ? `<div class="resp">${a.respostas.map((x, k) => copiar(`${id}-r${k}`, x, `Copiar resposta ${k + 1}`)).join("")}</div>` : ""}${a.texto ? `<p class="hint">${marc(a.texto)}</p>` : ""}</div>` : ""}</li>`; }).join("")}</ol>
     <p class="hint">Baixe as 3 telas, publique na ordem e acrescente os adesivos no próprio Instagram.</p>`;
 }
+/* calendário: o ponto de partida da área. Cada dia abre e mostra as peças com a ação de cada uma
+   (editar e baixar, ver o roteiro, copiar a mensagem). O próximo dia ainda não feito vem aberto. */
+const feitosK = (c, k) => `nna-feitos:${c.id}:${k}`;
+const feitos = (c, k) => { try { return new Set(JSON.parse(guardado.get(feitosK(c, k), "[]"))); } catch { return new Set(); } };
+const ACAO = { carrossel: "Editar e baixar", stories: "Editar e baixar", reel: "Ver o roteiro", whatsapp: "Ver a mensagem" };
+function itemDoDia(c, it, d, n) {
+  const p = pecaDoKit(c, it.f, it.ref) || { nome: it.ref }, msg = it.f === "whatsapp" && c.whatsapp.find(m => m.id === it.ref);
+  return `<li class="cal-item"><span class="tipo t-${it.f}">${FMT[it.f][0]}</span><b class="cal-nome">${marc(p.nome)}</b><span class="prep"><b>Preparar:</b> ${marc(it.preparar)}</span>
+    ${msg ? copiar(`cal-${d.dia}-${n}`, msg.texto, "Copiar mensagem", "Mensagem copiada.") : `<a class="btn sm cal-abrir" href="${atalho(it.f, it.ref)}" data-atalho="${it.f}:${it.ref}">${ACAO[it.f]}</a>`}</li>`;
+}
 function viewCalendario(c) {
   const cals = calendariosDoConteudo(c);
   if (!cals.some(([k]) => k === estado.cal)) estado.cal = cals[0][0];
-  return `<div class="chips" role="tablist" aria-label="Calendário">${cals.map(([k, nn]) => `<button type="button" role="tab" class="chip ${k === estado.cal ? "on" : ""}" data-cal="${k}" aria-selected="${k === estado.cal}">${nn}</button>`).join("")}</div>
-    ${cals.map(([k, , dias]) => `<ol class="cal" data-calv="${k}" ${k === estado.cal ? "" : "hidden"}>${dias.map(d => `<li><span class="dia">Dia ${d.dia}</span><ul>${d.itens.map(it => {
-      const p = pecaDoKit(c, it.f, it.ref) || { nome: it.ref };
-      return `<li class="cal-item"><span class="tipo t-${it.f}">${FMT[it.f][0]}</span><b class="cal-nome">${marc(p.nome)}</b><span class="prep">Preparar: ${marc(it.preparar)}</span><a class="btn sm ghost cal-abrir" href="${atalho(it.f, it.ref)}" data-atalho="${it.f}:${it.ref}">Abrir</a></li>`; }).join("")}</ul></li>`).join("")}</ol>`).join("")}
+  return `<div class="chips cal-chips" role="tablist" aria-label="Calendário">${cals.map(([k, nn]) => `<button type="button" role="tab" class="chip ${k === estado.cal ? "on" : ""}" data-cal="${k}" aria-selected="${k === estado.cal}">${nn}</button>`).join("")}</div>
+    ${cals.map(([k, , dias]) => { const fe = feitos(c, k), prox = (dias.find(d => !fe.has(d.dia)) || {}).dia;
+      return `<div class="cal-lista" data-calv="${k}" ${k === estado.cal ? "" : "hidden"}>
+      <p class="cal-prox">${prox ? `Próximo: <b>Dia ${prox}</b> · ${fe.size} de ${dias.length} dias feitos` : `Todos os ${dias.length} dias feitos. Parabéns!`}</p>
+      ${dias.map(d => { const feito = fe.has(d.dia), primeira = pecaDoKit(c, d.itens[0].f, d.itens[0].ref);
+        return `<details class="cal-dia${feito ? " feito" : ""}${d.dia === prox ? " prox" : ""}" data-dia="${d.dia}" ${d.dia === prox ? "open" : ""}>
+        <summary><span class="dia">Dia ${d.dia}</span><span class="cal-resumo">${d.itens.map(it => FMT[it.f][0]).join(" + ")}${primeira ? ` · ${marc(primeira.nome)}` : ""}</span>${feito ? `<span class="cal-ok" aria-label="feito">✓</span>` : d.dia === prox ? `<span class="cal-tag">Próximo</span>` : ""}</summary>
+        <ul>${d.itens.map((it, n) => itemDoDia(c, it, d, n)).join("")}</ul>
+        <label class="cal-feito"><input type="checkbox" data-feito="${k}:${d.dia}" ${feito ? "checked" : ""}> Postei o Dia ${d.dia}</label>
+      </details>`; }).join("")}</div>`; }).join("")}
     <p class="hint">${esc(c.calendario.dica)}</p>`;
 }
 function viewMensagens(c, alvo) {
-  return `<h2 class="sec-t">Mensagens de WhatsApp</h2><div class="msgs">${c.whatsapp.map(m => `<article class="msg ${m.id === alvo ? "alvo" : ""}" id="msg-${m.id}"><b>${esc(m.titulo)}</b><span class="hint">${esc(m.quando)}</span>${copiar(`wa-${m.id}`, m.texto, "Copiar mensagem", "Mensagem copiada.")}</article>`).join("")}</div>
+  return `<h2 class="sec-t">Mensagens de WhatsApp</h2><p class="hint">Copie e cole na conversa com a cliente. Troque o que estiver entre [colchetes].</p><div class="msgs">${c.whatsapp.map(m => `<article class="msg ${m.id === alvo ? "alvo" : ""}" id="msg-${m.id}"><b>${esc(m.titulo)}</b><span class="hint">${esc(m.quando)}</span>${copiar(`wa-${m.id}`, m.texto, "Copiar mensagem", "Mensagem copiada.")}</article>`).join("")}</div>
     <h2 class="sec-t">Tutorial</h2><ol class="passos">${c.tutorial.map(p => `<li><b>${esc(p.titulo)}</b><span>${marc(p.texto)}</span></li>`).join("")}</ol>`;
 }
 function viewArea(aba, item) {
@@ -790,7 +811,7 @@ function viewArea(aba, item) {
   if (a.erro) return `<section class="wrap topo-pag"><p class="eyebrow">Área da cliente</p><h1>Não foi possível abrir</h1><p class="lede">${esc(a.erro)}</p>
       <button type="button" class="btn ghost" data-sair>Remover acesso deste aparelho</button></section>`;
   const c = a.campanha, plano = a.plano, carrs = carrosseisDoNivel(c.id, plano.nivel);
-  const k = ABAS_AREA.some(([x]) => x === aba) || aba === "mensagens" ? aba : "calendario";
+  const k = ABAS_AREA.some(([x]) => x === aba) ? aba : "calendario";
   let corpo = "";
   if (k === "calendario") corpo = viewCalendario(c);
   else if (k === "carrosseis") corpo = `<div id="estudio-kit"></div><div class="do-tema" id="do-tema"></div>`;
@@ -800,13 +821,13 @@ function viewArea(aba, item) {
   const cals = calendariosDoConteudo(c).filter(([x]) => x !== "expressa").map(([, , d]) => d.length);
   return `
   <section class="wrap topo-pag area-topo">
-    <p class="eyebrow">Área da cliente · ${esc(plano.nome)} · acesso até ${new Date(a.acesso.expira).toLocaleDateString("pt-BR")}</p>
+    <p class="eyebrow">Sua área · ${esc(plano.nome)} · acesso até ${new Date(a.acesso.expira).toLocaleDateString("pt-BR")}</p>
     <h1>${esc(c.nome)}</h1>
     <p class="hint" data-totais>${carrs.length} carrosséis · ${c.reels.length} roteiros de Reels · ${c.stories.length} sequências de Stories · calendário de ${cals.join(" + ")} dias (e a versão expressa de 3). Tudo sai sem marca-d'água.</p>
-    <nav class="area-abas" aria-label="Materiais do kit">${ABAS_AREA.map(([x, n]) => `<a href="#area/${x}" class="${x === k ? "on" : ""}" ${x === k ? 'aria-current="page"' : ""}>${n}</a>`).join("")}<a href="#area/mensagens" class="mais ${k === "mensagens" ? "on" : ""}">Mensagens e tutorial</a></nav>
+    <nav class="area-abas" aria-label="Materiais do kit">${ABAS_AREA.map(([x, n]) => `<a href="#area/${x}" class="${x === k ? "on" : ""}" ${x === k ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
   </section>
-  <section class="wrap bloco area-corpo" data-aba="${k}">${corpo}</section>
-  <section class="wrap bloco"><p><button type="button" class="link" data-sair>Remover acesso deste aparelho</button></p></section>`;
+  <section class="wrap bloco area-corpo" data-aba="${k}">${k === "calendario" ? `<p class="area-guia">Comece pelo calendário: abra o dia, prepare o que ele pede e use a peça.</p>` : `<a class="link voltar area-volta" href="#area/calendario">← Voltar ao calendário</a>`}${corpo}</section>
+  <section class="wrap bloco area-pe"><p class="hint">Quer ajuda com o conteúdo do ano todo? <a href="#gestao">Gestão mensal</a></p><p><button type="button" class="link" data-sair>Remover acesso deste aparelho</button></p></section>`;
 }
 async function carregarArea() {
   const token = guardado.get(TOKEN_K, "");
@@ -966,8 +987,11 @@ if (document.fonts) document.fonts.ready.then(() => document.documentElement.cla
 render();
 /* revisão do pedido: continuar para o pagamento */
 document.addEventListener("submit", e => { const f = e.target.closest("[data-pagar]"); if (!f) return; e.preventDefault(); enviarPedido(f); });
-/* área: escolher outro roteiro de Reel */
+/* área: escolher outro roteiro de Reel; marcar um dia do calendário como feito */
 document.addEventListener("change", e => {
+  const fd = e.target.closest && e.target.closest("[data-feito]");
+  if (fd && estado.area && estado.area.campanha) { const [k, dia] = fd.dataset.feito.split(":"), c = estado.area.campanha, fe = feitos(c, k);
+    fd.checked ? fe.add(+dia) : fe.delete(+dia); guardado.set(feitosK(c, k), JSON.stringify([...fe])); render(false); return; }
   const s = e.target.closest && e.target.closest("[data-ir-reel]");
   if (s) location.hash = `#area/reels/${s.value}`;
 });

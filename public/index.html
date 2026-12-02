@@ -1146,6 +1146,43 @@ h3{font-weight:600;letter-spacing:-.01em}
   .es .campo,.es-tx-foto,.es-foto{scroll-margin-top:calc(min(38vh,330px) + 40px)}
   body[data-tela="editar"] .toast,body[data-tela="area"] .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 }
+/* revisão do pedido: como o acesso chega */
+.pd-acesso{display:grid;gap:8px;padding:16px;border-radius:16px;background:var(--fundo-2)}
+.pd-acesso-t{font-size:1.1rem;font-weight:600;letter-spacing:-.01em}
+.pd-passos{margin:0;padding-left:1.3em;display:grid;gap:6px;color:var(--ameixa);font-size:.98rem;line-height:1.45}
+/* área da cliente: calendário primeiro */
+.area-abas{flex-wrap:nowrap;scroll-padding-inline:8px}
+.area-abas a{font-family:var(--inst);font-weight:500}
+.area-guia{margin:0 0 12px;color:var(--suave)}
+.area-volta{display:inline-block;margin-bottom:14px}
+.cal-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding:2px 4px}
+.cal-chips .chip{flex:none}
+.cal-lista{display:grid;gap:8px}
+.cal-prox{margin:0 0 4px;color:var(--suave)}.cal-prox b{color:var(--ameixa);font-weight:600}
+.cal-dia{border:1px solid var(--linha);border-radius:16px;background:var(--superficie);padding:0 14px}
+.cal-dia[open]{padding-bottom:12px}
+.cal-dia.prox{border:2px solid var(--coral)}
+.cal-dia.feito summary{color:var(--suave)}
+.cal-dia summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;padding:12px 0;min-height:48px}
+.cal-dia summary::-webkit-details-marker{display:none}
+.cal-dia .dia{flex:none;font-family:var(--inst);font-weight:600;font-size:1.05rem;color:var(--ameixa);min-width:3.6em}
+.cal-resumo{flex:1;min-width:0;font-size:.92rem;color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-dia[open] .cal-resumo{white-space:normal}
+.cal-tag{flex:none;font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--coral-texto)}
+.cal-ok{flex:none;color:var(--pinheiro);font-weight:700}
+.cal-dia ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cal-dia .cal-item{display:grid;grid-template-columns:1fr;gap:4px;padding:10px 0 0;border-top:1px solid var(--linha)}
+.cal-dia .cal-item .cal-abrir{grid-column:1;grid-row:auto;justify-self:start;margin-top:4px}
+.cal-dia .tipo{font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--coral-texto)}
+.cal-dia .tipo.t-reel{color:#7a3fb0}.cal-dia .tipo.t-stories{color:#b0602a}.cal-dia .tipo.t-whatsapp{color:#1f7a4a}
+.cal-dia .cal-nome{font-weight:500;color:var(--ameixa)}
+.cal-dia .prep{font-size:.92rem;color:var(--suave)}
+.cal-feito{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:500;cursor:pointer;min-height:44px}
+.cal-feito input{width:22px;height:22px;accent-color:var(--pinheiro)}
+.area-pe{display:grid;gap:10px}
+.area-abas{flex-wrap:wrap;overflow:visible;margin-inline:0;padding:0}
+.area-corpo{padding-top:18px}
+.cal-lista{grid-template-columns:minmax(0,1fr)}.cal-dia{min-width:0}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
