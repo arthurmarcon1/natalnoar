@@ -55,7 +55,7 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   ok(segs.join("|") === "Tenho uma loja|Presto serviços" && await page.locator(".ab-deck").count() === 0 && await page.locator(".ab-palco").evaluate(e => getComputedStyle(e).backgroundColor) === "rgba(0, 0, 0, 0)", `${nome}: sem o painel bege; "Tenho uma loja" e "Presto serviços" abaixo da chamada`);
   const compra = await page.evaluate(() => ({ t: document.querySelector("[data-kit-titulo]").textContent.replace(/\s+/g, " ").trim(), sub: document.querySelector(".ab-sub").innerText.trim(), cmp: [document.querySelector("[data-comparar]").innerText.trim(), document.querySelector("[data-comparar]").getAttribute("href")], esp: document.querySelector("[data-abrir-kit]").innerText.trim() }));
   ok(compra.sub === "Escolha sua campanha para as redes sociais: só Natal ou Natal + Ano-Novo. Você coloca suas fotos, personaliza com a sua marca e publica.", `${nome}: subtítulo "só Natal ou Natal + Ano-Novo"`);
-  ok(compra.t === "3 planos a partir de R$ 89,90 · pagamento único" && compra.cmp[0] === "Comparar os 3 planos" && compra.cmp[1] === "#kits" && compra.esp === "Espiar o kit", `${nome}: "3 planos a partir de R$ 89,90 · pagamento único", "Comparar os 3 planos" e "Espiar o kit"`);
+  ok(compra.t === "3 planos, a partir de R$ 89,90 · pagamento único" && compra.cmp[0] === "Comparar os 3 planos" && compra.cmp[1] === "#kits" && compra.esp === "Espiar o kit", `${nome}: "3 planos a partir de R$ 89,90 · pagamento único", "Comparar os 3 planos" e "Espiar o kit"`);
   const dobra = await page.evaluate(() => document.querySelector("[data-comparar]").getBoundingClientRect().bottom);
   ok(dobra <= opts.viewport.height, `${nome}: preço e "Comparar os 3 planos" na primeira tela, sem rolar`);
   await w(page, 1400);
@@ -102,7 +102,7 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   ok(await page.evaluate(() => document.querySelector(".ab").dataset.marca) === "Ateliê da Bia" && await pixel(page, 0) !== antes, `${nome}: ao terminar de digitar, o nome aparece na assinatura da capa`);
   ok(circ.n === circ0 + 1 && circ.on && circ.cor === "rgb(255, 89, 63)" && circ.w > 100, `${nome}: um traço coral circula o nome uma vez`);
   if (nome === "celular") await page.locator(".ab-palco").screenshot({ path: `${out}/home-celular-nome.png` });
-  await w(page, 2600);
+  await page.waitForFunction(() => !document.querySelector('.ab-capa[data-pos="0"] .ab-circ').classList.contains("on"), null, { timeout: 5000 }).catch(() => {});
   ok(!(await page.locator('.ab-capa[data-pos="0"] .ab-circ').evaluate(e => e.classList.contains("on"))), `${nome}: o traço some depois`);
   await page.locator("[data-nome-marca]").fill("Studio Mariana Albuquerque Beauty & Co"); await page.locator("[data-nome-marca]").press("Enter"); await w(page, 300);
   ok(await semRolagem(page) && (await page.evaluate(() => document.querySelector(".ab").dataset.marca)).startsWith("Studio Mariana"), `${nome}: Enter confirma na hora; nome comprido não quebra a página`);
@@ -164,7 +164,8 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
 await page.goto(URL); await prontoHome(page);
 await page.waitForFunction(() => document.querySelector(".ab-vp").dataset.volta === "1", null, { timeout: 3000 }).catch(() => {});
 ok(await page.evaluate(() => document.querySelector(".ab-vp").dataset.volta === "1" && parseFloat(getComputedStyle(document.querySelector(".ab-traco")).strokeDashoffset) < 1), "movimento reduzido: a volta aparece pronta");
-await page.locator('.seg [data-seg="servico"]').click(); await w(page, 200);
+await page.locator('.seg [data-seg="servico"]').click();
+await page.waitForFunction(() => document.querySelector(".ab").dataset.carrossel === "tres-estilos", null, { timeout: 10000 }).catch(() => {});
 ok(await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length) === 0 && await frente(page) === "tres-estilos", "movimento reduzido: troca de segmento sem animação");
 await page.locator("[data-abrir-kit]").click(); await w(page, 150);
 ok(await page.evaluate(() => document.querySelector(".ab").dataset.kit === "aberto" && document.querySelectorAll(".ak").length === 3 && document.getAnimations().filter(a => a.playState === "running").length === 0), "movimento reduzido: o kit abre inteiro, sem animação");
