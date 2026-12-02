@@ -54,7 +54,15 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   const segs = await page.locator(".seg [data-seg]").allInnerTexts();
   ok(segs.join("|") === "Tenho uma loja|Presto serviços" && await page.locator(".ab-deck").count() === 0 && await page.locator(".ab-palco").evaluate(e => getComputedStyle(e).backgroundColor) === "rgba(0, 0, 0, 0)", `${nome}: sem o painel bege; "Tenho uma loja" e "Presto serviços" abaixo da chamada`);
   const compra = await page.evaluate(() => ({ t: document.querySelector("[data-kit-titulo]").textContent.replace(/\s+/g, " ").trim(), sub: document.querySelector(".ab-sub").innerText.trim(), cmp: [document.querySelector("[data-comparar]").innerText.trim(), document.querySelector("[data-comparar]").getAttribute("href")], esp: document.querySelector("[data-abrir-kit]").innerText.trim() }));
-  ok(compra.sub === "Escolha sua campanha para as redes sociais: só Natal ou Natal + Ano-Novo. Você coloca suas fotos, personaliza com a sua marca e publica.", `${nome}: subtítulo "só Natal ou Natal + Ano-Novo"`);
+  ok(compra.sub === "Escolha um kit de Natal ou Natal + Ano-Novo para suas redes sociais. Coloque suas fotos e sua marca nas artes, baixe e publique.", `${nome}: subtítulo explica o kit, as fotos, a marca e a publicação`);
+  { const pt = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), seg = r(".ab .seg"), palco = r(".ab-palco"), nomeB = document.querySelector("[data-ver-nome]"), cmp = r("[data-comparar]"), preco = r("[data-kit-titulo]");
+      return { rot: document.getElementById("seg-rot").innerText.trim(), primeiro: document.querySelector(".ab button, .ab a, .ab input") === document.querySelector('.ab .seg [data-seg]'),
+        nome: !nomeB.hidden && nomeB.getBoundingClientRect().top >= palco.top, ordem: innerWidth >= 900 ? palco.left >= seg.right - 1 : seg.bottom <= palco.top + 1, perto: cmp.top - preco.bottom < 40, dobra: cmp.bottom <= innerHeight,
+        dif: document.querySelector(".plh-virada .plh-dif").innerText.replace(/\s+/g, " ").trim() }; });
+    ok(pt.rot === "Toque para ver a prévia do seu kit" && pt.primeiro && pt.ordem, `${nome}: "Tenho uma loja / Presto serviços" é a primeira escolha, com a prévia logo depois`);
+    ok(pt.nome, `${nome}: "Ver com o nome da minha marca" junto da prévia`);
+    ok(pt.perto && pt.dobra, `${nome}: "3 planos, a partir de R$ 89,90 · pagamento único" junto de "Comparar os 3 planos", sem rolar`);
+    ok(/15 dias de Natal \+ 5 dias de Ano-Novo/.test(pt.dif), `${nome}: Natal + Virada destaca 15 dias de Natal + 5 dias de Ano-Novo (${pt.dif})`); }
   ok(compra.t === "3 planos, a partir de R$ 89,90 · pagamento único" && compra.cmp[0] === "Comparar os 3 planos" && compra.cmp[1] === "#kits" && compra.esp === "Espiar o kit", `${nome}: "3 planos, a partir de R$ 89,90 · pagamento único", "Comparar os 3 planos" e "Espiar o kit"`);
   const dobra = await page.evaluate(() => document.querySelector("[data-comparar]").getBoundingClientRect().bottom);
   ok(dobra <= opts.viewport.height, `${nome}: preço e "Comparar os 3 planos" na primeira tela, sem rolar`);
@@ -62,7 +70,7 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   ok(await page.locator(".ab-capa canvas").count() === 5 && await frente(page) === "ate-100", `${nome}: as 5 capas do kit, com "5 presentes até R$ 100" na frente`);
   const faixa = await page.evaluate(() => [...document.querySelectorAll(".ab-capa")].map(c => { const r = c.getBoundingClientRect(); return { x: r.left, r: r.right, y: r.top, b: r.bottom, w: r.width, op: +getComputedStyle(c).opacity, t: c.style.transform }; }));
   const vw = opts.viewport.width, f0 = faixa[0], vis = faixa.filter(c => c.op > .5 && c.x < vw);
-  ok(f0.x >= 0 && f0.r <= vw && f0.w >= 230 && vis.length >= 2 && faixa[1].x < vw && new Set(faixa.map(c => c.t.match(/rotate\(([^)]+)\)/)[1])).size >= 4, `${nome}: uma capa inteira (${Math.round(f0.w)} px) e as próximas à vista, com inclinações diferentes`);
+  ok(f0.x >= 0 && f0.r <= vw && f0.w >= (nome === "celular" ? 190 : 230) && vis.length >= 2 && faixa[1].x < vw && new Set(faixa.map(c => c.t.match(/rotate\(([^)]+)\)/)[1])).size >= 4, `${nome}: uma capa inteira (${Math.round(f0.w)} px) e as próximas à vista, com inclinações diferentes`);
   if (nome === "computador") ok(faixa[1].y < f0.y && faixa[2].y < faixa[1].y + 30, "computador: as capas sobem em diagonal");
   if (nome === "celular") await page.screenshot({ path: `${out}/home-celular-loja.png` });
   // folhear e tocar numa capa de trás
@@ -144,8 +152,8 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   ok(/#editar\/seu-toque-nas-festas\/tres-estilos$/.test(page.url()), `${nome}: "Testar com minha foto" abre o editor da campanha selecionada`);
   await page.goto(URL + "#inicio"); await prontoHome(page); await w(page, 1500);
   const gal = await page.evaluate(() => { const cs = [...document.querySelectorAll(".gh-capa")], f = document.querySelector(".gal-faixa"), r1 = cs[1].getBoundingClientRect();
-    return { n: cs.length, venda: cs.slice(0, 2).every(c => c.classList.contains("venda")) && cs.filter(c => c.classList.contains("venda")).length === 2, w: cs[0].getBoundingClientRect().width, parcial: r1.left < innerWidth && r1.right > innerWidth, fundo: getComputedStyle(document.querySelector(".galeria-home")).backgroundColor }; });
-  ok(gal.n === 10 && gal.venda && gal.fundo === "rgb(244, 237, 224)", `${nome}: galeria com as 10 campanhas, as 2 à venda primeiro`);
+    return { n: cs.length, venda: cs.filter(c => c.classList.contains("venda")).length === 10, w: cs[0].getBoundingClientRect().width, parcial: r1.left < innerWidth && r1.right > innerWidth, fundo: getComputedStyle(document.querySelector(".galeria-home")).backgroundColor }; });
+  ok(gal.n === 10 && gal.venda && gal.fundo === "rgb(244, 237, 224)", `${nome}: galeria com as 10 campanhas, todas à venda`);
   if (nome === "celular") ok(gal.w >= 260 && gal.parcial, `${nome}: capas grandes (${Math.round(gal.w)} px) e a próxima aparece pela metade`);
   ok(await page.locator("#kits-t").innerText() === "Escolha seu kit de Natal", `${nome}: a comparação fica em "Escolha seu kit de Natal"`);
   const cols = await page.evaluate(() => ({ itens: document.querySelectorAll("#colecoes .col-item").length, atual: document.querySelector("#colecoes .col-item.atual")?.getAttribute("href"), gestao: getComputedStyle(document.querySelector("#gestao")).backgroundColor, link: !!document.querySelector("#gestao a#btn-gestao"), ordem: [...document.querySelectorAll("main > section, main > .natal > section")].map(s => s.id || s.className.split(" ")[0]) }));

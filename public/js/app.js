@@ -194,7 +194,8 @@ function planosHomeHTML(seg) {
       <p class="plh-frase">Seu conteúdo já está pronto até a virada.</p>` : ""}
       <h3 class="plh-nome">${esc(p.nome)} <span>· ${fmtBRL(p.preco)}</span></h3>
       <p class="plh-unico">Pagamento único</p>
-      <ul class="plh-lista"><li>${esc(p.calendarioTexto || `Calendário de ${p.calendario}`)}</li><li>${p.carrosseis} carrosséis</li><li>${p.roteiros} roteiros de Reels</li><li>${p.stories} sequências de Stories</li></ul>
+      ${v ? `<p class="plh-dif"><span>Calendário</span><b>${esc(p.calendarioTexto || `Calendário de ${p.calendario}`)}</b></p>` : ""}
+      <ul class="plh-lista">${v ? "" : `<li>${esc(p.calendarioTexto || `Calendário de ${p.calendario}`)}</li>`}<li>${p.carrosseis} carrosséis</li><li>${p.roteiros} roteiros de Reels</li><li>${p.stories} sequências de Stories</li></ul>
       <a class="btn ${v ? "grande" : "ghost"} plh-btn" href="#campanha/${t.id}" data-voltar-planos data-plano-ir="${p.id}"><span>${v ? "Quero Natal + Virada" : `Quero o ${esc(p.nome)}`}</span></a>
     </article>`; }).join("");
 }
@@ -227,31 +228,35 @@ function viewInicio() {
       <div class="ab-cab">
         <p class="ab-colecao"><span class="ab-col-n">Coleção 01</span><span class="ab-col-nome"><span aria-hidden="true">✦</span> Natal no Ar</span></p>
         <h1 class="ab-h1"><span class="ab-pre">Fim de ano corrido?</span><span class="ab-big">Seu conteúdo <span class="ab-vp"><em>vem pronto.</em><svg class="ab-volta" aria-hidden="true"><path class="ab-traco"/><circle class="ab-ponto" r="6"/></svg></span></span></h1>
-        <p class="ab-sub">Escolha sua campanha para as redes sociais: só Natal ou Natal + Ano-Novo. Você coloca suas fotos, personaliza com a sua marca e publica.</p>
+        <p class="ab-sub">Escolha um kit de Natal ou Natal + Ano-Novo para suas redes sociais. Coloque suas fotos e sua marca nas artes, baixe e publique.</p>
       </div>
-      <div class="seg" role="radiogroup" aria-label="Seu negócio">
-        ${SITE.publicos.map(p => `<button type="button" role="radio" data-seg="${p.id}" aria-checked="${p.id === seg}">${p.id === "loja" ? "Tenho uma loja" : "Presto serviços"}</button>`).join("")}
+      <div class="ab-seg">
+        <p class="seg-rot" id="seg-rot">Toque para ver a prévia do seu kit</p>
+        <div class="seg" role="radiogroup" aria-labelledby="seg-rot">
+          ${SITE.publicos.map(p => `<button type="button" role="radio" data-seg="${p.id}" aria-checked="${p.id === seg}">${p.id === "loja" ? "Tenho uma loja" : "Presto serviços"}</button>`).join("")}
+        </div>
       </div>
       <div class="ab-palco">
         <div class="ab-trilho" id="ab-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Os ${kb.carrosseis} carrosséis do kit. Deslize para folhear.">
           ${capasDaFaixa(seg).map((id, i) => `<figure class="ab-capa" data-i="${i}"><canvas width="1080" height="1350" role="img"></canvas><svg class="ab-circ" viewBox="0 0 1080 1350" preserveAspectRatio="none" aria-hidden="true"><path/></svg></figure>`).join("")}
         </div>
-        <div class="ab-nav"><button type="button" class="ab-seta" data-ab-ir="-1" aria-label="Capa anterior">‹</button><span class="ab-cont" data-ab-cont aria-live="polite">1 / ${kb.carrosseis}</span><button type="button" class="ab-seta" data-ab-ir="1" aria-label="Próxima capa">›</button></div>
+        <div class="ab-nav"><button type="button" class="ab-seta" data-ab-ir="-1" aria-label="Capa anterior">‹</button><span class="ab-cont" data-ab-cont aria-live="polite">1 / ${kb.carrosseis}</span><button type="button" class="ab-seta" data-ab-ir="1" aria-label="Próxima capa">›</button><button type="button" class="ab-link ab-nome-link" data-ver-nome ${nome.trim() ? "hidden" : ""}>Ver com o nome da minha marca</button></div>
         <div class="ab-kit" id="ab-kit" role="region" aria-label="Amostras do kit" hidden>
           <button type="button" class="ab-voltar" data-fechar-kit>‹ Voltar às capas</button>
           <div class="ab-amostras" data-amostras>${amostrasHTML(seg)}</div>
         </div>
       </div>
       <div class="ab-compra">
+        <div class="ab-marca">
+          <div class="ab-nome" data-ab-nome ${nome.trim() ? "" : "hidden"}>
+            <label for="nome-marca">O nome da sua marca</label>
+            <input id="nome-marca" data-nome-marca maxlength="40" autocomplete="organization" enterkeyhint="done" placeholder="${esc(a.marcaVazia)}" value="${esc(nome)}">
+          </div>
+        </div>
         <p class="ab-preco" data-kit-titulo>${ofertaPlanosHTML()}</p>
         <div class="ab-acoes">
           <a class="btn grande ab-comparar" href="#kits" data-comparar><span>Comparar os ${SITE.planos.length} planos</span></a>
           <button type="button" class="ab-link" data-abrir-kit aria-expanded="false" aria-controls="ab-kit">Espiar o kit</button>
-          <button type="button" class="ab-link" data-ver-nome hidden>Ver com o nome da minha marca</button>
-        </div>
-        <div class="ab-nome" data-ab-nome hidden>
-          <label for="nome-marca">O nome da sua marca</label>
-          <input id="nome-marca" data-nome-marca maxlength="40" autocomplete="organization" enterkeyhint="done" placeholder="${esc(a.marcaVazia)}" value="${esc(nome)}">
         </div>
       </div>
     </div>
@@ -310,9 +315,10 @@ function viewInicio() {
 /* vídeo do editor (config videoTutorial): capa parada; o botão toca do início, com os controles do aparelho */
 function videoHTML() {
   const v = SITE.videoTutorial || {}; if (!v.src) return "";
-  return `<div class="dm-tela">
-    <video data-video ${v.poster ? `poster="${esc(v.poster)}"` : ""} preload="none" playsinline disablepictureinpicture controlslist="nodownload noplaybackrate" aria-label="Vídeo de ${v.duracao || 42} segundos: como trocar a foto no editor"><source src="${esc(v.src)}" type="video/mp4">${v.webm ? `<source src="${esc(v.webm)}" type="video/webm">` : ""}</video>
-    <button type="button" class="dm-play" data-play><span class="dm-play-ic" aria-hidden="true"></span><span>Ver como trocar minha foto · ${v.duracao || 42} s</span></button>
+  const convite = `${v.convite || "Ver como trocar minha foto"}${v.duracao ? ` · ${v.duracao} s` : ""}`;
+  return `<div class="dm-tela${v.horizontal ? " dm-horizontal" : ""}">
+    <video data-video ${v.poster ? `poster="${esc(v.poster)}"` : ""} preload="none" playsinline disablepictureinpicture controlslist="nodownload noplaybackrate" aria-label="${esc(v.descricao || `Vídeo: ${v.convite || "como trocar a foto no editor"}`)}"><source src="${esc(v.src)}" type="video/mp4">${v.webm ? `<source src="${esc(v.webm)}" type="video/webm">` : ""}${v.legendas ? `<track kind="subtitles" src="${esc(v.legendas)}" srclang="pt-BR" label="Português" default>` : ""}</video>
+    <button type="button" class="dm-play" data-play><span class="dm-play-ic" aria-hidden="true"></span><span>${esc(convite)}</span></button>
   </div>`;
 }
 /* "Seu primeiro dia de campanha" (página da campanha) */
@@ -418,8 +424,9 @@ function montarAbertura() {
     if (abrir === aberto) return; aberto = abrir; limparCirculo();
     raiz.dataset.kit = abrir ? "aberto" : "fechado";
     $("[data-abrir-kit]").setAttribute("aria-expanded", String(abrir)); $("[data-abrir-kit]").hidden = abrir;
-    $("[data-ver-nome]").hidden = !abrir || !$("[data-ab-nome]").hidden;
-    kit.hidden = !abrir; raiz.querySelector(".ab-nav").hidden = abrir;
+    $("[data-ver-nome]").hidden = !$("[data-ab-nome]").hidden;
+    // com o kit aberto, some a navegação das capas, mas "Ver com o nome da minha marca" continua
+    kit.hidden = !abrir; raiz.querySelectorAll(".ab-nav > :not([data-ver-nome])").forEach(x => { x.hidden = abrir; });
     if (abrir) { pintarAmostras(); kit.querySelector(".ab-amostras").scrollLeft = 0; }
     if (!calmo()) { cartoes.forEach(c => c.classList.add("solta")); setTimeout(() => cartoes.forEach(c => c.classList.remove("solta")), 700);
       if (abrir) kit.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: 160, easing: "cubic-bezier(.2,.8,.25,1)", fill: "backwards" }); }
@@ -429,9 +436,11 @@ function montarAbertura() {
   }
   // folhear com o dedo ou o mouse: a faixa acompanha; tocar numa capa de trás traz ela para a frente
   let x0 = null, p0 = 0, dx = 0, alvo = null, mexeu = false;
+  // distância do dedo para trocar uma capa: no celular, ao menos meia tela (uma passada = uma capa)
+  const arrasto = () => { const cw = cartoes[0].offsetWidth; return celular() ? Math.max(cw * .8, innerWidth * .55) : cw * .62; };
   trilho.addEventListener("pointerdown", e => { if (aberto) return; alvo = e.target.closest(".ab-capa"); x0 = e.clientX; p0 = pos; dx = 0; mexeu = false; cancelAnimationFrame(tween); trilho.setPointerCapture(e.pointerId); });
   trilho.addEventListener("pointermove", e => { if (x0 == null) return; dx = e.clientX - x0; if (Math.abs(dx) > 6) mexeu = true; if (!mexeu) return;
-    const cw = cartoes[0].offsetWidth, passo = cw * (celular() ? .8 : .62); pos = Math.max(-.35, Math.min(n - .65, p0 - dx / passo)); limparCirculo(); agendar(); });
+    const passo = arrasto(); pos = Math.max(-.35, Math.min(n - .65, p0 - dx / passo)); limparCirculo(); agendar(); });
   const soltar = () => { if (x0 == null) return; x0 = null;
     if (mexeu) irPara(Math.round(pos + (dx < 0 ? .25 : -.25) * (Math.abs(dx) > 30)), 320);
     else if (alvo) irPara(+alvo.dataset.i); };
@@ -467,7 +476,9 @@ function montarAbertura() {
     dados = d; kit.querySelector("[data-amostras]").innerHTML = amostrasHTML(novo); pintar();
     fade = 1; pos = calmo() ? 0 : -lado * 1.4; dispor(); await irPara(0, 640);
   }
-  raiz.addEventListener("click", e => { const b = e.target.closest(".seg [data-seg]"); if (b) trocar(b.dataset.seg); }, { signal: ac.signal });
+  raiz.addEventListener("click", e => { const b = e.target.closest(".seg [data-seg]"); if (!b) return; trocar(b.dataset.seg);
+    // a prévia do público escolhido fica à vista (no celular, logo abaixo dos botões)
+    if (celular()) { const pr = raiz.querySelector(".ab-marca").getBoundingClientRect(); if (pr.bottom > innerHeight) raiz.querySelector(".ab-marca").scrollIntoView({ block: "end", behavior: calmo() ? "auto" : "smooth" }); } }, { signal: ac.signal });
   document.addEventListener("click", e => { const b = e.target.closest("[data-seg-kits]"); if (b) trocar(b.dataset.segKits); }, { signal: ac.signal });
   raiz.addEventListener("keydown", e => { const b = e.target.closest(".seg [data-seg]"); if (!b || !/Arrow(Left|Right|Up|Down)/.test(e.key)) return; e.preventDefault();
     const ids = SITE.publicos.map(p => p.id), nx = ids[(ids.indexOf(seg) + 1) % ids.length]; trocar(nx); raiz.querySelector(`.seg [data-seg="${nx}"]`).focus(); }, { signal: ac.signal });
@@ -481,6 +492,8 @@ function montarAbertura() {
 /* vídeo: parado na capa; o botão toca do início, com som e os controles do aparelho (pausa, avanço, volume) */
 function montarVideo(sinal) {
   const vd = $("#como-editar video"), bt = $("#como-editar [data-play]"); if (!vd || !bt) return null;
+  // tocar no próprio vídeo parado também abre
+  vd.addEventListener("click", () => { if (!vd.controls) bt.click(); }, { signal: sinal });
   bt.addEventListener("click", () => {
     vd.controls = true; vd.muted = false; bt.hidden = true; vd.closest(".dm-tela").classList.add("tocando");
     try { vd.currentTime = 0; } catch {}

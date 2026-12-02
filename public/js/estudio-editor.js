@@ -70,7 +70,7 @@ export function montarEstudio(raiz, op) {
   const N = lista[0].telas.length, H = alturaDoLayout(lista[0].telas[0].l), qtd = N === 4 ? "4" : String(N);
   let carr = lista.find(x => x.id === op.carrossel) || lista[0];
   const proj = lerProjeto(modo, camp.id);
-  let telas = [], ativa = 0, aba = "textos", rascunho = {}, historico = [], logo = null, versao = 0;
+  let telas = [], ativa = 0, aba = "textos", rascunho = {}, historico = [], logo = null, versao = 0, conviteFoto = false;
   const share = podeCompartilhar();
 
   raiz.innerHTML = `
@@ -186,17 +186,59 @@ export function montarEstudio(raiz, op) {
   /* caixas de texto de uma tela (verificação: nada sai da tela nem é cortado) */
   function medir(i) { const c = document.createElement("canvas"); c.width = W; c.height = H; const cx = []; pintar(i, c.getContext("2d"), cx); return cx; }
   const pend = new Set(); let raf = 0;
-  const agendar = (...is) => { (is.length ? is : [...Array(N).keys()]).forEach(i => pend.add(i)); if (!raf) raf = requestAnimationFrame(() => { raf = 0; pend.forEach(i => pintar(i)); pend.clear(); marcas(); }); };
+  const agendar = (...is) => { (is.length ? is : [...Array(N).keys()]).forEach(i => pend.add(i)); if (!raf) raf = requestAnimationFrame(() => { raf = 0; const at = pend.has(ativa); pend.forEach(i => pintar(i)); pend.clear(); marcas(); if (at) { copiarPrevia(); pintarMinis(); } }); };
   const marcas = () => { raiz.dataset.marcas = telas.map(t => teste && temPropria(t) ? "amostra" : "limpa").join(","); };
   const legenda = () => { if (op.lateral) { $("[data-es-lateral]").innerHTML = op.lateral(carr); return; } $("[data-es-legenda]").textContent = legendaPreenchida(carr, telas, proj.marca, marcaExemplo(camp.id, carr)); };
 
   /* ---------- painéis ---------- */
+  /* nome da foto k desta tela, para a cliente: "Foto do produto", "Foto do produto 2" ou o rótulo da composição */
+  const nomeFoto = (lay, k) => lay.campos.some(([c]) => /^(nome|preco)\d?$/.test(c)) || !(lay.rotFotos || [])[k] ? (lay.fotos > 1 ? `Foto do produto ${k + 1}` : "Foto do produto") : lay.rotFotos[k];
+  const semImagem = (t, k) => t.p[k] === 2 || !t.imgs[k];
+  /* miniatura da foto k na aba Textos: "Trocar foto" (ou "Adicionar foto") e "Ajustar enquadramento" */
+  function fotoNosTextos(t, lay, k) {
+    const vazia = semImagem(t, k);
+    return `<div class="es-tx-foto" data-es-tx-foto="${k}">
+      <canvas width="160" height="160" data-es-mini-foto="${k}" role="img" aria-label="${esc(nomeFoto(lay, k))}"></canvas>
+      <div class="es-tx-foto-in">
+        <p class="es-tx-foto-t"><b>${esc(nomeFoto(lay, k))}</b><span class="hint">${t.p[k] === 1 ? "sua foto" : vazia ? "sem foto" : "foto de exemplo"}</span></p>
+        <div class="es-tx-foto-acoes">
+          <label class="btn sm arquivo">${vazia ? "Adicionar foto" : "Trocar foto"}<input type="file" data-es-arquivo="${k}" data-es-de-textos accept="image/*"></label>
+          ${vazia ? "" : `<button type="button" class="link" data-es-enquadrar="${k}">Ajustar enquadramento</button>`}
+        </div>
+      </div>
+    </div>`;
+  }
+  /* depois de qual campo entra cada foto: a foto k logo depois do último campo do produto k (nome1, preco1…);
+     o que sobrar (ou uma foto só) vai no fim, depois do nome e do preço */
+  function ondeFotos(lay) {
+    const depois = {};
+    for (let k = 0; k < lay.fotos; k++) {
+      let ult = -1; lay.campos.forEach(([c], i) => { if (lay.fotos > 1 && new RegExp(`^(nome|preco|op|rot)${k + 1}$`).test(c)) ult = i; });
+      const i = ult >= 0 ? ult : lay.campos.length - 1;
+      (depois[i] = depois[i] || []).push(k);
+    }
+    return depois;
+  }
   function painelTextos() {
-    const t = telas[ativa], lay = LAYOUTS[t.l];
-    $('[data-es-painel="textos"]').innerHTML = `<p class="es-lay">Tela ${ativa + 1} · ${esc(lay.nome)}</p>` + lay.campos.map(([k, rot]) => {
+    const t = telas[ativa], lay = LAYOUTS[t.l], depois = lay.fotos ? ondeFotos(lay) : {};
+    $('[data-es-painel="textos"]').innerHTML = `<p class="es-lay">Tela ${ativa + 1} · ${esc(lay.nome)}</p>` + lay.campos.map(([k, rot], i) => {
       const v = esc(t.c[k] ?? ""), id = `es-${k}`;
-      return `<label class="campo" for="${id}"><span>${esc(rot)}</span>${LONGOS.test(k) ? `<textarea id="${id}" data-es-campo="${k}" rows="2" maxlength="140">${v}</textarea>` : `<input id="${id}" data-es-campo="${k}" maxlength="90" value="${v}" autocomplete="off">`}</label>`;
+      return `<label class="campo" for="${id}"><span>${esc(rot)}</span>${LONGOS.test(k) ? `<textarea id="${id}" data-es-campo="${k}" rows="2" maxlength="140">${v}</textarea>` : `<input id="${id}" data-es-campo="${k}" maxlength="90" value="${v}" autocomplete="off">`}</label>`
+        + (depois[i] || []).map(f => fotoNosTextos(t, lay, f)).join("");
     }).join("") + (lay.campos.some(([k]) => /titulo|estilo|frase|texto|nome|citacao/.test(k)) ? `<p class="hint">Dica: escreva a palavra entre *asteriscos* para ela sair em destaque.</p>` : "");
+    pintarMinis();
+  }
+  /* miniaturas: a foto no quadro, com o zoom e a posição escolhidos */
+  function pintarMinis() {
+    const t = telas[ativa]; if (!t) return;
+    $$("[data-es-mini-foto]").forEach(cv => {
+      const k = +cv.dataset.esMiniFoto, im = t.imgs[k], a = t.aj[k] || {}, ctx = cv.getContext("2d"), L = cv.width;
+      ctx.fillStyle = "#F4EDE0"; ctx.fillRect(0, 0, L, L);
+      if (!im || t.p[k] === 2) return;
+      const fonte = im.img || im, w = im.w || fonte.width, h = im.h || fonte.height;
+      const e = (a.inteira ? Math.min(L / w, L / h) : Math.max(L / w, L / h)) * (a.zoom || 1), dw = w * e, dh = h * e;
+      ctx.drawImage(fonte, (L - dw) * (a.fx ?? .5), (L - dh) * (a.fy ?? .5), dw, dh);
+    });
   }
   function painelFotos() {
     const t = telas[ativa], lay = LAYOUTS[t.l];
@@ -209,13 +251,24 @@ export function montarEstudio(raiz, op) {
           ${t.p[k] !== 0 ? `<button type="button" class="link" data-es-exemplo="${k}">Voltar à foto de exemplo</button>` : ""}
           ${!teste && t.p[k] !== 2 ? `<button type="button" class="link" data-es-sem="${k}">Remover foto</button>` : ""}
         </div>
+        <div class="es-foto-corpo"><canvas class="es-foto-previa" width="${Math.round(W / 4)}" height="${Math.round(H / 4)}" data-es-previa-tela aria-hidden="true"></canvas>
         <div class="ed-ajuste">
           <label class="campo mini"><span>Zoom</span><input type="range" data-es-aj="zoom" data-k="${k}" min="1" max="3" step="0.01" value="${a.zoom}"></label>
           <label class="campo mini"><span>Posição ← →</span><input type="range" data-es-aj="fx" data-k="${k}" min="0" max="1" step="0.01" value="${a.fx}"></label>
           <label class="campo mini"><span>Posição ↑ ↓</span><input type="range" data-es-aj="fy" data-k="${k}" min="0" max="1" step="0.01" value="${a.fy}"></label>
-        </div>
+        </div></div>
         <label class="es-inteira"><input type="checkbox" data-es-inteira="${k}" ${a.inteira ? "checked" : ""}> Mostrar foto inteira <span class="hint">sem cortar as bordas do produto</span></label>
       </div>`).join("") : `<p class="hint">Esta tela não usa foto: ela é só tipográfica. Mude as cores e as fontes na aba Estilo.</p>`);
+    copiarPrevia();
+  }
+  /* a prévia pequena da tela em edição, ao lado do zoom e da posição (o desenho é o da tela grande) */
+  const copiarPrevia = () => $$("[data-es-previa-tela]").forEach(m => { const c = m.getContext("2d"); c.clearRect(0, 0, m.width, m.height); c.drawImage(canvases[ativa], 0, 0, m.width, m.height); });
+  /* leva a cliente à foto k na aba Fotos, com a prévia e os controles à vista */
+  function irParaFoto(k) {
+    mostrarAba("fotos");
+    const slot = $(`[data-es-slot="${k}"]`); if (!slot) return;
+    slot.classList.add("foco"); setTimeout(() => slot.classList.remove("foco"), 1600);
+    requestAnimationFrame(() => slot.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
   }
   function painelEstilo() {
     const s = estiloAtual();
@@ -245,6 +298,7 @@ export function montarEstudio(raiz, op) {
     if (rolar) { const el = $$(".es-tela")[i]; el.parentElement.scrollTo({ left: el.offsetLeft - el.parentElement.offsetLeft - 8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   }
   function mostrarAba(k) {
+    if (conviteFoto && k !== "fotos") { conviteFoto = false; marco("foto"); }
     aba = k;
     $$("[data-es-aba]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.esAba === k)));
     $$("[data-es-painel]").forEach(p => p.hidden = p.dataset.esPainel !== k);
@@ -276,6 +330,7 @@ export function montarEstudio(raiz, op) {
     if ((b = el("[data-es-tela]"))) { selecionar(+b.dataset.esTela, false); if (aba !== "textos" && aba !== "fotos") mostrarAba("textos"); return; }
     if ((b = el("[data-es-ir]"))) { selecionar(+b.dataset.esIr, true); return; }
     if ((b = el("[data-es-aba]"))) { mostrarAba(b.dataset.esAba); return; }
+    if ((b = el("[data-es-enquadrar]"))) { irParaFoto(+b.dataset.esEnquadrar); return; }
     if ((b = el("[data-es-cor]"))) { rascunho[b.dataset.esCor] = b.dataset.hex; painelEstilo(); agendar(); return; }
     if ((b = el("[data-es-par]"))) { rascunho.par = b.dataset.esPar; painelEstilo(); await carregarPar(b.dataset.esPar); agendar(); return; }
     if ((b = el("[data-es-icone]"))) { rascunho.icone = b.dataset.esIcone; painelEstilo(); agendar(); return; }
@@ -354,12 +409,13 @@ export function montarEstudio(raiz, op) {
         c.toBlob(bl => idb("put", `${modo}:${camp.id}:logo`, bl), "image/png");
         painelMarca(); agendar(); toast("Logo inserido em todas as telas."); return;
       }
-      const k = +inp.dataset.esArquivo, t = telas[ativa];
+      const k = +inp.dataset.esArquivo, t = telas[ativa], deTextos = inp.hasAttribute("data-es-de-textos");
       t.imgs[k] = img; t.p[k] = 1; t.aj[k] = { zoom: 1, fx: 0.5, fy: 0.5 };
       idb("put", fotoChave(ativa, k), f);
-      guardarTelas(); painelFotos(); aviso(); agendar(ativa);
+      guardarTelas(); aviso(); agendar(ativa);
       toast(teste ? "Foto trocada. No teste grátis, esta tela leva a marca AMOSTRA." : "Foto trocada.");
-      marco("foto");
+      // vindo da aba Textos: vai direto ao enquadramento; o convite de compra espera ela sair da aba Fotos
+      if (deTextos) { irParaFoto(k); conviteFoto = true; } else { painelFotos(); marco("foto"); }
     } catch { toast("Não consegui abrir essa foto. Tente outra (JPG ou PNG)."); }
   });
 

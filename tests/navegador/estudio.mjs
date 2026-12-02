@@ -59,7 +59,7 @@ await page.locator('[data-gal="favoritos-da-loja/preco-amigo"]').scrollIntoViewI
 ok(await page.locator('[data-gal="favoritos-da-loja/preco-amigo"]').evaluate(i => i.naturalWidth > 0), "capa desenhada ao entrar na tela");
 ok(await semRolagem(), "galeria sem rolagem lateral");
 await page.screenshot({ path: `${out}/galeria-favoritos.png` });
-ok(await page.locator(".gal-btn").count() === 110 && await page.locator('#gal-presentes-por-orcamento .gal-acoes a[href="#campanha/presentes-por-orcamento"]').first().isVisible() && /Comprar/.test(await page.locator("#gal-presentes-por-orcamento .gal-acoes").innerText()) && await page.locator("#gal-favoritos-da-loja .gal-acoes a.btn").count() === 0, "galeria: \"Editar grátis\" em cada capa, \"Comprar\" nas coleções à venda");
+ok(await page.locator(".gal-btn").count() === 110 && await page.locator('#gal-presentes-por-orcamento .gal-acoes a[href="#campanha/presentes-por-orcamento"]').first().isVisible() && /Comprar/.test(await page.locator("#gal-presentes-por-orcamento .gal-acoes").innerText()) && /Comprar/.test(await page.locator("#gal-favoritos-da-loja .gal-acoes").innerText()), "galeria: \"Editar grátis\" em cada capa, \"Comprar\" nas coleções à venda (as 10)");
 await page.locator('[data-gal="favoritos-da-loja/preco-amigo"]').click(); await pronto();
 ok(await page.evaluate(() => location.hash) === "#editar/favoritos-da-loja/preco-amigo" && await api(e => e.carrossel()) === "preco-amigo", "tocar na capa abre exatamente aquela composição no editor");
 
@@ -76,7 +76,7 @@ await page.locator("[data-es-logo]").setInputFiles({ name: "logo.png", mimeType:
 ok(await api(e => e.estado().logo), "logo inserido");
 ok((await api(e => [0, 1, 2, 3].map(i => e.medir(i).some(b => b.logo)))).every(Boolean), "logo aparece nas 4 telas no lugar do nome");
 await aba("fotos"); await tela(1);
-await page.locator('[data-es-arquivo="0"]').first().setInputFiles(jpeg("10-camisa.jpg")); await w(1700);
+await page.locator('[data-es-painel="fotos"] [data-es-arquivo="0"]').first().setInputFiles(jpeg("10-camisa.jpg")); await w(1700);
 { const cv = page.locator(".cv-folha[open]");
   ok(await cv.count() === 1 && /Ficou bom com a sua foto/.test(await cv.locator("h2").innerText()) && await cv.locator(".plano").count() === 3, "1ª foto própria: sobe o convite com os 3 planos");
   ok(await cv.locator('.plano.on[data-plano="natal-completo"] .pl-tag').count() === 1 && /Natal Completo/.test(await cv.locator("#pl-botao").innerText()), "convite: Natal Completo recomendado e já marcado");
@@ -85,7 +85,7 @@ await page.locator('[data-es-arquivo="0"]').first().setInputFiles(jpeg("10-camis
   ok(/Natal \+ Virada/.test(await cv.locator("#pl-botao").innerText()) && (await cv.locator("#pl-botao a").getAttribute("href")) === "#pedido/presentes-por-orcamento/natal-virada", "convite: trocar de plano muda o botão de compra");
   await cv.locator(".btn[data-cv-fechar]").click(); await w(300);
   ok(await page.locator(".cv-folha").count() === 0, "\"Continuar editando\" fecha o convite"); }
-await page.locator('[data-es-arquivo="0"]').first().setInputFiles(jpeg("10-camisa.jpg")); await w(1700);
+await page.locator('[data-es-painel="fotos"] [data-es-arquivo="0"]').first().setInputFiles(jpeg("10-camisa.jpg")); await w(1700);
 ok(await page.locator(".cv-folha").count() === 0, "o convite da foto aparece uma vez só");
 await page.locator('[data-es-aj="zoom"][data-k="0"]').fill("1.6"); await page.locator('[data-es-aj="fx"][data-k="0"]').fill("0.3"); await w(300);
 ok((await page.evaluate(() => document.getElementById("estudio").dataset.marcas)) === "limpa,amostra,limpa,limpa", "teste grátis: só a tela com foto própria leva AMOSTRA");
@@ -139,7 +139,7 @@ await aba("marca"); await page.locator("[data-es-marca]").fill("Studio Lu Make")
 await aba("textos"); await tela(0);
 await campo("titulo", "3 estilos de maquiagem para as festas de fim de ano da sua *agenda*");
 await aba("fotos"); await tela(2);
-await page.locator('[data-es-arquivo="0"]').first().setInputFiles(jpeg("21-esmaltes.jpg")); await fecharConvite();
+await page.locator('[data-es-painel="fotos"] [data-es-arquivo="0"]').first().setInputFiles(jpeg("21-esmaltes.jpg")); await fecharConvite();
 await aba("estilo");
 await page.locator('[data-es-cor="fundo"][data-hex="#3B1E2B"]').click(); await page.locator('[data-es-cor="texto"][data-hex="#F4DCD6"]').click();
 await page.locator('[data-es-aplicar="colecao"]').click(); await w(500);
@@ -153,8 +153,9 @@ await page.goto(URL + "#editar/um-tempo-para-cuidar/ano-cuidado"); await pronto(
 ok((await api(e => e.estilo().fundo)) === "#2F3B2E", "Réveillon usa a variação de virada da coleção");
 await aba("textos"); await campo("ano", "2027"); await campo("titulo", "Um ano inteiro de cuidado, carinho e muitas pausas *merecidas*");
 await aba("fotos");
-await page.locator('[data-es-arquivo="1"]').first().setInputFiles(jpeg("20-spa.jpg")); await w(1700);
-ok(await page.locator(".cv-folha").count() === 0, "coleção em preparação: sem convite de compra");
+await page.locator('[data-es-painel="fotos"] [data-es-arquivo="1"]').first().setInputFiles(jpeg("20-spa.jpg")); await w(1700);
+ok(await page.locator(".cv-folha[open]").count() === 1, "coleção à venda (as 10 estão): convite de compra na 1ª foto própria");
+await fecharConvite();
 await aba("marca"); await page.locator("[data-es-logo]").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(logo, "base64") }); await w(500);
 await aba("estilo"); await page.locator('[data-es-icone="floco"]').click(); await page.locator('[data-es-cor="destaque"][data-hex="#B88A7A"]').click(); await page.locator('[data-es-aplicar="colecao"]').click(); await w(500);
 await cabe("Réveillon");

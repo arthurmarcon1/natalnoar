@@ -71,7 +71,11 @@ export const SITE = {
   // Vídeo "Veja como editar sua campanha" na página inicial (gravação do editor com narração).
   // Vazio = mostra uma prévia do editor e o botão "Testar o editor". Preenchido = aparece o play.
   // src: arquivo .mp4 em public/ ou link https direto; webm: versão .webm (opcional, para navegadores sem H.264); poster: capa (opcional).
-  videoTutorial: { src: "assets/video/como-editar-postagi.mp4", webm: "assets/video/como-editar-postagi.webm", poster: "assets/video/como-editar-postagi.jpg", duracao: 42 },
+  /* Vídeo da página inicial (vertical, 9:16). Para trocar: ponha os arquivos em public/assets/video/ com um NOME NOVO
+     (os celulares guardam o antigo) e mude aqui. legendas = arquivo .vtt (opcional); duracao em segundos (opcional).
+     Novo vídeo: convite "Veja como eu preparo um post com uma foto da loja". */
+  videoTutorial: { src: "assets/video/como-editar-postagi.mp4", webm: "assets/video/como-editar-postagi.webm", poster: "assets/video/como-editar-postagi.jpg", duracao: 42,
+    convite: "Ver como trocar minha foto", legendas: "", descricao: "Vídeo de 42 segundos: como trocar a foto no editor" },
   mensagemGestao: "Olá, Arthur! Vi o Natal no Ar e quero conversar sobre gestão mensal de conteúdo.",
 
   publicos: [

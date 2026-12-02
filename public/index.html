@@ -582,6 +582,17 @@ body[data-tela="inicio"] .topo{background:rgba(255,251,246,.94)}
 .campo textarea{width:100%;font:inherit;padding:10px 14px;border:1.5px solid var(--linha);border-radius:12px;background:var(--fundo);color:var(--tinta);resize:vertical;min-width:0}
 .es-foto{display:grid;gap:8px;padding:12px;border:1.5px dashed var(--linha);border-radius:14px}
 .es-foto-t{margin:0}
+/* troca de foto pela aba Textos (02/12/2026) */
+.es-tx-foto{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1.5px solid var(--linha);border-radius:14px;background:var(--fundo)}
+.es-tx-foto canvas{display:block;width:76px;height:76px;border-radius:10px;box-shadow:0 0 0 1px var(--linha)}
+.es-tx-foto-in{display:grid;gap:8px;min-width:0}
+.es-tx-foto-t{margin:0;display:grid;gap:1px;line-height:1.25}
+.es-tx-foto-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.es-foto-corpo{display:grid;grid-template-columns:minmax(0,96px) minmax(0,1fr);gap:12px;align-items:center}
+.es-foto-previa{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 10px 20px -14px rgba(50,20,47,.6)}
+.es-stories .es-foto-corpo{grid-template-columns:minmax(0,72px) minmax(0,1fr)}
+.es-foto{scroll-margin:90px 0 24px;transition:border-color .3s,background-color .3s}
+.es-foto.foco{border-color:var(--coral);border-style:solid;background:#FFF1EC}
 .es-cor-linha{display:grid;gap:6px}.es-cor-linha>span{font-size:.86rem;font-weight:700}
 .es-cores{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ed-cor{width:36px;height:36px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1.5px var(--linha);cursor:pointer;padding:0}
@@ -920,6 +931,27 @@ h3{font-weight:600;letter-spacing:-.01em}
 /* celular: preço e botões logo abaixo do público, as capas em seguida */
 @media (max-width:899px){.ab-in{grid-template-areas:"cab" "seg" "compra" "palco";row-gap:16px}.ab-sub{font-size:.98rem;margin-top:12px}.ab-compra{gap:10px}}
 .ab-kit{scroll-margin-top:76px}
+/* primeira tela (02/12/2026): o público é a primeira escolha; a prévia vem logo abaixo, com o nome da marca */
+.ab-seg{grid-area:seg;display:grid;gap:8px;max-width:440px;width:100%}
+.ab-seg .seg{grid-area:auto;max-width:none}
+.seg-rot{margin:0;font-family:var(--inst);font-weight:500;font-size:.95rem;color:var(--ameixa)}
+.ab-marca{display:grid;gap:10px;justify-items:start;max-width:440px;width:100%;position:relative;z-index:61}
+.ab-marca .ab-nome{max-width:none}
+.ab-marca:not(:has(.ab-nome:not([hidden]))){display:none}
+.ab-nav{right:0}
+.ab-nome-link{margin-left:auto;font-size:.95rem;white-space:nowrap}
+@media (max-width:899px){.ab[data-kit="aberto"] .ab-nav{position:static;justify-content:flex-end;margin-top:4px}}
+@media (max-width:899px){
+  .ab-in{grid-template-areas:"cab" "seg" "palco" "compra";row-gap:12px;padding-top:16px}
+  .ab-big{font-size:clamp(2.5rem,11.8vw,3.4rem)}
+  .ab-palco{--cw:min(50vw,240px);height:calc(var(--cw) * 1.25 + 40px)}
+  .ab-colecao{margin-bottom:10px}
+}
+/* Natal + Virada: o calendário de 15 + 5 dias em destaque */
+.plh-dif{margin:6px 0 0;display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:#FFE7E1;color:var(--ameixa)}
+.plh-dif span{font-family:var(--inst);font-weight:600;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--coral-texto)}
+.plh-dif b{font-family:var(--inst);font-weight:600;font-size:clamp(1.15rem,4.6vw,1.35rem);line-height:1.2}
+.dm-tela.dm-horizontal{aspect-ratio:16/9;width:100%}
 
 /* "Escolha seu kit de Natal": os 3 planos da coleção escolhida, Natal + Virada em destaque */
 .kits-sec{padding-block:24px 64px;scroll-margin-top:72px}
