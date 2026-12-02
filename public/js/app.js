@@ -178,7 +178,7 @@ const nomeDigitado = () => (guardado.get(NOME_K, "", ses || undefined) || "").tr
 const vendasHome = () => SITE.publicos.map(p => campanhaDoPublico(p.id)).filter(Boolean);
 /* o kit de entrada (Natal Pronto): o que os R$ 89,90 compram, sempre lido da configuração */
 const kitBase = () => SITE.planos.find(p => p.nivel === 1) || planoPadrao(SITE);
-const ofertaPlanos = () => `${SITE.planos.length} planos a partir de ${fmtBRL(Math.min(...SITE.planos.map(p => p.preco)))} · pagamento único`;
+const ofertaPlanos = () => `${SITE.planos.length} planos, a partir de ${fmtBRL(Math.min(...SITE.planos.map(p => p.preco)))} · pagamento único`;
 const ofertaPlanosHTML = () => { const [a, b] = ofertaPlanos().split(" · "); return `<span>${esc(a)}</span> <span class="ab-preco-b"><span class="ab-preco-sep">· </span>${esc(b)}</span>`; };
 /* comparação dos 3 planos da coleção do público escolhido; o Natal + Virada (último nível) em destaque,
    com uma capa de Natal e uma de Réveillon da própria coleção */
