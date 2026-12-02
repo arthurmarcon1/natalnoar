@@ -238,11 +238,13 @@ Ao final, entregue:
 - [x] As 10 coleções à venda, com kit completo (02/12/2026)
 - [x] Compra de teste no postagi.com.br aprovada (Pix, e-mail de acesso automático); `AMBIENTE` e `PRECO_TESTE_CENTAVOS` apagados, preços normais conferidos (02/12/2026). **Vendas abertas.**
 
+- [x] Repaginação para quem chega pelo WhatsApp no celular (branch `repaginacao`, prévia na Cloudflare; aguardando revisão antes do domínio oficial) (03/12/2026)
+
 ### Pendências do Arthur para abrir as vendas
 - **Pagamento: InfinitePay (decidido em 30/11/2026, conta criada).** Teste na prévia da branch `pagamento-infinitepay` (variáveis só no ambiente Preview, R$ 1,00 por pedido com `PRECO_TESTE_CENTAVOS`); passo a passo em `docs/pagamento-infinitepay.md`. Nenhuma variável estava cadastrada na Vercel em 30/11/2026 (nem `ACESSO_SECRET`: a área da cliente não abre sem ele). O IPG do Sicredi continua no código como alternativa (inativo).
 - Antes de abrir as vendas: domínio próprio para o e-mail (pago) e plano da hospedagem (Hobby é só para uso não comercial). Pedir aprovação.
 - Trocar as fotos provisórias de `public/assets/exemplo/` (ilustrações) por fotos reais de produto, mantendo os nomes.
-- Confirmar o contato da gestão mensal (`contatoGestao`, hoje o WhatsApp (55) 9940-8766).
+- Confirmar o número do WhatsApp (vendas e gestão mensal): hoje vazio e oculto no site. Enviar razão social, CNPJ e e-mail para o rodapé (`SITE.empresa`), a foto da Eduarda (`quemSomos.foto`) e o vídeo vertical com a foto da Chili (`quemSomos.videoVertical`).
 - Revisar os textos dos 10 kits em `private/campanhas/<id>.js` (Reels, Stories, mensagens e calendários). Os 8 novos (02/12/2026) usam lojas e profissionais de exemplo e preços fictícios nas telas de Stories (o editor deixa a cliente trocar).
 - Trocar as fotos provisórias de `public/assets/exemplo/` também vale para as demonstrações das 8 coleções novas (`public/amostra/<id>.js`).
 
@@ -292,6 +294,17 @@ Ao final, entregue:
   - `liberar.js`: `POST` com `x-admin-token` → gera link de acesso (revisão, cortesia ou venda manual).
   - `pagamento.js`: webhook da plataforma de pagamento. **Ainda não ligado** (responde 503); ver comentário no arquivo.
 - Rotas: `#inicio` (âncoras `#campanhas`, `#gestao`), `#campanha/<id>` (carrossel em destaque, Reel e Stories), `#galeria[/<campanha>]`, `#editar/<campanha>/<carrossel>` (teste grátis; `#testar/<campanha>` abre a prévia), `#pedido/<tema>/<plano>` (revisão do pedido), `#area` (área da cliente). Um link `/#acesso=<token>` salva o acesso no aparelho e abre `#area`.
+
+## Repaginação (03/12/2026, branch `repaginacao`): vale por cima das seções antigas de página inicial e editor
+- **Início:** chamada → uma frase ("Campanhas de Natal para as suas redes sociais, que você personaliza com suas fotos e sua marca…") → **Tenho uma loja / Presto serviços** → "Kits a partir de R$ 89,90 · pagamento único" → **galeria** das coleções do público (`galeriaInicio`, capa legível + parte da próxima) → Comparar os 3 planos / Testar com minha foto → Como funciona (3 passos) → **Quem está por trás da POSTAGI** (`#quem-somos`, `SITE.quemSomos`) → **Escolha seu kit** (`tabelaPlanos`) → Coleções → Gestão. Saiu: faixa diagonal, "Espiar o kit", "Todas as campanhas".
+- **Folheador** (`abrirFolheador`): tocar numa capa (início e `#galeria`, mesmo componente `capaGaleria`) abre as 4 telas, "Carrossel N de 11 do kit… o preço é do kit inteiro", Testar com minha foto (`#testar/<coleção>/<carrossel>`), Ver o kit e os planos, nome da marca sob demanda, outros carrosséis do kit. A coleção aberta fica em `nna-colecao` (sessão): ao voltar, a galeria mostra ela; o público fica em `nna-publico`.
+- **Planos** (`tabelaPlanos`, início, campanha e convite do teste grátis): 3 colunas; no celular o rótulo vai por cima dos 3 valores (letra ≥ 15 px). Natal + Virada marcado por padrão e em destaque (capa de Natal + de Réveillon + `calendarioTexto`). `comoRecebe()` explica o acesso conforme `SITE.pagamento`.
+- **Campanha:** preço do kit no topo, "Tirado do kit" (`amostrasHTML`: Stories, Reel, calendário), barra fixa do celular (`montarBarraPlanos`) só na parte dos exemplos.
+- **Editor:** `#testar/...` abre no 1º produto (`op.inicio = "produto"`) com "Escolher minha foto"; modelo sob demanda (`.es-topo`); no celular a arte fica presa no topo, o download vira barra fixa com "Mais opções" (zip, legenda à parte). Com um campo em foco (`.es.digitando`) a arte encolhe, a barra some e `rolarPara` põe o campo abaixo da arte na parte livre da tela (`visualViewport`; `interactive-widget=resizes-content` no viewport).
+- **Pedido:** "Kit da coleção", plano, valor e "Como você recebe o acesso". Sem pagamento no servidor e sem WhatsApp: aviso "O pagamento online não está disponível agora".
+- **Área:** abas Calendário · Carrosséis · Reels · Stories · Mensagens (quebram linha, nada cortado). Calendário: cada dia é um `<details>`, o próximo não postado vem aberto; peça com "Editar e baixar", "Ver o roteiro" ou "Copiar mensagem"; "Postei o Dia N" (`nna-feitos:<coleção>:<calendário>`). Outras abas têm "← Voltar ao calendário".
+- **Contato pendente:** `whatsappVendas` e `contatoGestao` vazios até o número ser confirmado (o antigo `555599408766` tinha 8 dígitos depois do DDD). Mensagens começam com "Olá, equipe POSTAGI!". Rodapé mostra `SITE.empresa` só com campos preenchidos.
+- **Testes de navegador:** `vitrine.mjs` (reescrito), `troca-foto.mjs` (inclui o teclado aberto: 390 × 460), `estudio.mjs`, `kit.mjs`, `compra.mjs`, `compra-ipg.mjs`. Playwright fora do projeto (link `node_modules` local, não versionado).
 
 ## Página inicial (03/12/2026): 3 planos desde a primeira tela, Natal + Virada em destaque
 Ordem: abertura → "Como funciona" (vídeo + 3 passos) → **Escolha seu kit de Natal** (comparação dos 3 planos) → "Todas as campanhas" (galeria) → Coleções POSTAGI → gestão mensal.
