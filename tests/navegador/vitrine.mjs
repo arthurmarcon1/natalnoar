@@ -24,7 +24,7 @@ const arrastar = async (ctx, page, sel, de, ate) => {
 /* ===== página inicial: chamada com a volta à mão, leque de capas, nome na capa, vídeo, galeria ===== */
 let ctx, page;
 const prontoHome = p => p.waitForFunction(() => document.querySelector(".ab")?.dataset.pronto === "1", null, { timeout: 15000 });
-const pixel = (p, i) => p.evaluate(i => { const c = document.querySelectorAll(".ab-capa canvas")[i]; const d = c.getContext("2d").getImageData(0, 0, 1080, 400).data; let h = 0; for (let k = 0; k < d.length; k += 97) h = (h * 31 + d[k]) >>> 0; return h; }, i);
+const pixel = (p, i) => p.evaluate(i => { const c = document.querySelectorAll(".ab-capa canvas")[i]; const d = c.getContext("2d").getImageData(0, 0, 1080, 1350).data; let h = 0; for (let k = 0; k < d.length; k += 97) h = (h * 31 + d[k]) >>> 0; return h; }, i);
 const frente = p => p.evaluate(() => document.querySelector(".ab").dataset.carrossel);
 for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } }], ["computador", { viewport: { width: 1366, height: 820 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 }]]) {
   ({ ctx, page } = await novo(opts));
@@ -47,28 +47,49 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   ok(fundo[0] === "rgb(251, 247, 236)" && fundo[1] === "none", `${nome}: fundo creme da POSTAGI, sem blocos escuros`);
   const marca = await page.evaluate(() => ({ logo: document.querySelector(".topo .marca img")?.getAttribute("alt"), h: document.querySelector(".topo .marca img")?.getBoundingClientRect().height,
     col: document.querySelector(".ab-colecao")?.innerText.replace(/\s+/g, " ").trim(), menu: [...document.querySelectorAll(".menu a")].map(a => a.getAttribute("href")).join(" "),
-    acao: getComputedStyle(document.querySelector(".ab-ver")).backgroundColor, rodape: !!document.querySelector(".rodape img[alt=POSTAGI]") && /Natal no Ar/.test(document.querySelector(".rodape").innerText) }));
+    acao: getComputedStyle(document.querySelector(".ab-abrir")).backgroundColor, rodape: !!document.querySelector(".rodape img[alt=POSTAGI]") && /Natal no Ar/.test(document.querySelector(".rodape").innerText) }));
   ok(marca.logo === "POSTAGI" && marca.h >= 16 && marca.rodape, `${nome}: logo POSTAGI no cabeçalho e no rodapé, com Natal no Ar como coleção atual`);
   ok(/Coleção 01/i.test(marca.col) && /Natal no Ar/i.test(marca.col) && marca.menu === "#colecoes #galeria #gestao", `${nome}: abertura marcada como "Coleção 01 · Natal no Ar"; menu Coleções, Modelos, Gestão`);
   ok(marca.acao === "rgb(255, 89, 63)", `${nome}: botão principal coral da POSTAGI`);
   const segs = await page.locator(".seg [data-seg]").allInnerTexts();
-  ok(segs.join("|") === "Tenho uma loja|Presto serviços" && await page.locator(".ab-deck .seg").count() === 1, `${nome}: "Tenho uma loja" e "Presto serviços" junto da prévia`);
-  const oferta = await page.locator("[data-oferta]").innerText();
-  ok(/Presentes por orçamento/.test(oferta) && /a partir de R\$ 89,90/.test(oferta) && /Ver campanha/.test(oferta), `${nome}: nome da campanha, preço inicial e "Ver campanha" junto da prévia`);
-  ok(await page.locator(".ab-capa canvas").count() === 3 && await frente(page) === "ate-100", `${nome}: loja abre com 3 capas reais e "5 presentes até R$ 100" na frente`);
-  await page.waitForFunction(() => [...document.querySelectorAll(".ab-capa")].every(c => !c.getAnimations().some(a => a.playState === "running")), null, { timeout: 5000 }); await w(page, 500);
-  const capa = await page.locator('.ab-capa[data-pos="0"]').boundingBox();
-  ok(capa.width >= 250 && capa.x >= 0 && capa.x + capa.width <= opts.viewport.width && capa.y + capa.height <= opts.viewport.height + (nome === "celular" ? 160 : 0), `${nome}: a primeira capa inteira e legível (${Math.round(capa.width)} px de largura)`);
+  ok(segs.join("|") === "Tenho uma loja|Presto serviços" && await page.locator(".ab-deck").count() === 0 && await page.locator(".ab-palco").evaluate(e => getComputedStyle(e).backgroundColor) === "rgba(0, 0, 0, 0)", `${nome}: sem o painel bege; "Tenho uma loja" e "Presto serviços" abaixo da chamada`);
+  const compra = await page.evaluate(() => ({ t: document.querySelector("[data-kit-titulo]").innerText.trim(), inc: [...document.querySelectorAll(".ab-inclui li")].map(l => l.innerText.trim()), btn: document.querySelector("[data-abrir-kit]").innerText.trim() }));
+  ok(compra.t === "Kit de 10 dias por R$ 89,90" && compra.inc.join("|") === "5 carrosséis editáveis|5 roteiros de Reels|5 sequências de Stories|Calendário de publicação" && compra.btn === "Abrir meu kit", `${nome}: "Kit de 10 dias por R$ 89,90", o que ele inclui e "Abrir meu kit"`);
+  await w(page, 1400);
+  ok(await page.locator(".ab-capa canvas").count() === 5 && await frente(page) === "ate-100", `${nome}: as 5 capas do kit, com "5 presentes até R$ 100" na frente`);
+  const faixa = await page.evaluate(() => [...document.querySelectorAll(".ab-capa")].map(c => { const r = c.getBoundingClientRect(); return { x: r.left, r: r.right, y: r.top, b: r.bottom, w: r.width, op: +getComputedStyle(c).opacity, t: c.style.transform }; }));
+  const vw = opts.viewport.width, f0 = faixa[0], vis = faixa.filter(c => c.op > .5 && c.x < vw);
+  ok(f0.x >= 0 && f0.r <= vw && f0.w >= 230 && vis.length >= 2 && faixa[1].x < vw && new Set(faixa.map(c => c.t.match(/rotate\(([^)]+)\)/)[1])).size >= 4, `${nome}: uma capa inteira (${Math.round(f0.w)} px) e as próximas à vista, com inclinações diferentes`);
+  if (nome === "computador") ok(faixa[1].y < f0.y && faixa[2].y < faixa[1].y + 30, "computador: as capas sobem em diagonal");
+  if (nome === "celular") { const cb = await page.locator(".ab-compra").boundingBox(); ok(cb.y - f0.b < 120, "celular: oferta e preço logo abaixo da faixa"); }
   if (nome === "celular") await page.screenshot({ path: `${out}/home-celular-loja.png` });
-  // folhear
-  if (nome === "celular") await arrastar(ctx, page, "#ab-pilha", 300, 80); else await page.locator('[data-ab-ir="1"]').click();
-  await w(page, 600);
+  // folhear e tocar numa capa de trás
+  if (nome === "celular") await arrastar(ctx, page, "#ab-trilho", 300, 80); else await page.locator('[data-ab-ir="1"]').click();
+  await w(page, 700);
   const f2 = await frente(page);
-  ok(f2 === "cara-dela", `${nome}: ${nome === "celular" ? "deslizar o dedo" : "a seta"} folheia para a próxima capa (${f2})`);
-  if (nome === "celular") await arrastar(ctx, page, "#ab-pilha", 80, 300); else await page.locator('[data-ab-ir="-1"]').click();
-  await w(page, 600);
+  ok(f2 === "cara-dela" && /2 \/ 5/.test(await page.locator("[data-ab-cont]").innerText()), `${nome}: ${nome === "celular" ? "deslizar o dedo" : "a seta"} folheia para a próxima capa (${f2})`);
+  if (nome === "celular") await arrastar(ctx, page, "#ab-trilho", 80, 300); else await page.locator('[data-ab-ir="-1"]').click();
+  await w(page, 700);
   ok(await frente(page) === "ate-100", `${nome}: ${nome === "celular" ? "deslizar de volta" : "a seta"} volta para a primeira capa`);
-  // nome na assinatura: entra quando a pessoa para de digitar, e o traço coral circula uma vez
+  if (nome === "computador") { const c2 = await page.locator('.ab-capa[data-i="1"]').boundingBox(); await page.mouse.click(c2.x + c2.width - 30, c2.y + 40); await w(page, 700);
+    ok(await frente(page) === "cara-dela", "computador: clicar numa capa de trás traz ela para a frente"); await page.locator('[data-ab-ir="-1"]').click(); await w(page, 700); }
+  // abrir o kit: as capas se afastam e aparecem 3 amostras reais
+  await page.locator("[data-abrir-kit]").click(); await w(page, 1100);
+  const kit = await page.evaluate(() => ({ aberto: document.querySelector(".ab").dataset.kit, vis: !document.getElementById("ab-kit").hidden, rot: [...document.querySelectorAll(".ak-rot")].map(r => r.innerText.trim()), reel: document.querySelector(".ak-reel h3").innerText, dia: document.querySelector(".ak-dia").innerText,
+    story: (() => { const c = document.querySelector("[data-ak-story]"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 3; k < d.length; k += 4000) n += d[k] > 0; return n > 100; })(),
+    planos: document.querySelector(".ab-planos").hidden ? null : [document.querySelector(".ab-planos").innerText.trim(), document.querySelector(".ab-planos").getAttribute("href")], nomeBtn: !document.querySelector("[data-ver-nome]").hidden, abrir: !document.querySelector("[data-abrir-kit]").hidden,
+    capas: Math.max(...[...document.querySelectorAll(".ab-capa")].map(c => +getComputedStyle(c).opacity)) }));
+  ok(kit.aberto === "aberto" && kit.vis && /^STORIES|^Stories/i.test(kit.rot[0]) && /Roteiro de Reel/i.test(kit.rot[1]) && /Calendário · Dia 1/i.test(kit.rot[2]) && kit.reel === "Me diz como ela é" && /5 presentes até R\$ 100/.test(kit.dia) && /Separe cinco produtos/.test(kit.dia) && kit.story, `${nome}: "Abrir meu kit" revela Stories, a abertura do Reel e o Dia 1 do calendário`);
+  ok(kit.planos && kit.planos[0] === "Ver os 3 planos" && kit.planos[1] === "#campanha/presentes-por-orcamento" && kit.nomeBtn && !kit.abrir && kit.capas < .3, `${nome}: as capas se afastam; "Ver os 3 planos" e "Ver com o nome da minha marca"`);
+  const leg = await page.evaluate(() => [...document.querySelectorAll(".ak")].map(a => { const r = a.getBoundingClientRect(); return { w: r.width, fs: parseFloat(getComputedStyle(a).fontSize) }; }));
+  ok(leg.every(a => a.w >= 220 && a.fs >= 14), `${nome}: cada amostra com espaço para ler (${leg.map(a => Math.round(a.w)).join(", ")} px)`);
+  if (nome === "celular") await page.screenshot({ path: `${out}/home-celular-kit.png` }); else await page.screenshot({ path: `${out}/home-computador-kit.png` });
+  // serviços com o kit aberto
+  await page.locator('.seg [data-seg="servico"]').click(); await w(page, 1400);
+  ok(await frente(page) === "tres-estilos" && await page.locator(".ak-reel h3").innerText() === "Qual combina com a sua festa?" && await page.locator(".ab-planos").getAttribute("href") === "#campanha/seu-toque-nas-festas", `${nome}: "Presto serviços" troca as capas (3 estilos para as festas) e as amostras`);
+  // ver com o nome: o campo aparece, as capas voltam e a assinatura muda
+  await page.locator("[data-ver-nome]").click(); await w(page, 900);
+  ok(await page.locator("[data-nome-marca]").isVisible() && await page.evaluate(() => document.querySelector(".ab").dataset.kit) === "fechado" && await frente(page) === "tres-estilos", `${nome}: "Ver com o nome da minha marca" mostra o campo e traz as capas de volta`);
   const antes = await pixel(page, 0), circ0 = await page.evaluate(() => +document.querySelector(".ab").dataset.circulo || 0);
   await page.locator("[data-nome-marca]").pressSequentially("Ateliê da Bia", { delay: 40 }); await w(page, 150);
   ok(await page.evaluate(() => document.querySelector(".ab").dataset.marca) !== "Ateliê da Bia", `${nome}: enquanto digita, a arte espera`);
@@ -76,15 +97,11 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   const circ = await page.evaluate(() => { const sv = document.querySelector('.ab-capa[data-pos="0"] .ab-circ'), r = sv.querySelector("path").getBBox(); return { n: +document.querySelector(".ab").dataset.circulo || 0, on: sv.classList.contains("on"), cor: getComputedStyle(sv.querySelector("path")).stroke, w: r.width }; });
   ok(await page.evaluate(() => document.querySelector(".ab").dataset.marca) === "Ateliê da Bia" && await pixel(page, 0) !== antes, `${nome}: ao terminar de digitar, o nome aparece na assinatura da capa`);
   ok(circ.n === circ0 + 1 && circ.on && circ.cor === "rgb(255, 89, 63)" && circ.w > 100, `${nome}: um traço coral circula o nome uma vez`);
-  if (nome === "celular") await page.locator(".ab-deck").screenshot({ path: `${out}/home-celular-nome.png` });
+  if (nome === "celular") await page.locator(".ab-palco").screenshot({ path: `${out}/home-celular-nome.png` });
   await w(page, 2600);
   ok(!(await page.locator('.ab-capa[data-pos="0"] .ab-circ').evaluate(e => e.classList.contains("on"))), `${nome}: o traço some depois`);
   await page.locator("[data-nome-marca]").fill("Studio Mariana Albuquerque Beauty & Co"); await page.locator("[data-nome-marca]").press("Enter"); await w(page, 300);
   ok(await semRolagem(page) && (await page.evaluate(() => document.querySelector(".ab").dataset.marca)).startsWith("Studio Mariana"), `${nome}: Enter confirma na hora; nome comprido não quebra a página`);
-  // serviços
-  await page.locator('.seg [data-seg="servico"]').click(); await w(page, 1200);
-  ok(await frente(page) === "tres-estilos" && await page.evaluate(() => document.querySelector(".ab").dataset.marca).then(m => m.startsWith("Studio Mariana")), `${nome}: "Presto serviços" troca para "3 estilos para as festas", mantendo o nome`);
-  ok(await page.locator("[data-escolher]").getAttribute("href") === "#campanha/seu-toque-nas-festas" && /Seu toque nas festas/.test(await page.locator("[data-oferta]").innerText()), `${nome}: "Ver campanha" leva a Seu toque nas festas`);
   // vídeo: parado na capa, o botão toca do início com controles
   const vid = await page.evaluate(() => { const v = document.querySelector("#como-editar video"); return { auto: v.autoplay || v.loop, poster: v.getAttribute("poster"), btn: document.querySelector("#como-editar [data-play]").innerText.trim(), mp4: !!v.querySelector("source[src$='como-editar.mp4']"), webm: !!v.querySelector("source[src$='como-editar.webm']") }; });
   ok(!vid.auto && /como-editar-troca\.jpg$/.test(vid.poster) && vid.btn === "Ver como trocar minha foto · 42 s" && vid.mp4 && vid.webm, `${nome}: vídeo parado na capa do editor, com "Ver como trocar minha foto · 42 s"`);
@@ -97,10 +114,10 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   if (nome === "celular") await page.locator("#como-editar").screenshot({ path: `${out}/home-celular-video.png` });
   await page.locator("#como-editar video").evaluate(v => v.pause());
   await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: `${out}/home-${nome}-servico.png` });
-  // ver campanha (campo vazio)
-  await page.locator("[data-nome-marca]").fill(""); await page.locator("[data-nome-marca]").press("Enter"); await w(page, 200);
-  await page.locator("[data-escolher]").click(); await w(page, 900);
-  ok(page.url().endsWith("#campanha/seu-toque-nas-festas"), `${nome}: com o campo vazio, "Ver campanha" abre a campanha de serviços`);
+  // ver os 3 planos (kit aberto) → planos da campanha certa
+  await page.locator("[data-abrir-kit]").click(); await w(page, 700);
+  await page.locator(".ab-planos").click(); await w(page, 1500);
+  ok(page.url().endsWith("#campanha/seu-toque-nas-festas") && await page.evaluate(() => { const r = document.getElementById("planos").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), `${nome}: "Ver os 3 planos" abre os planos de Seu toque nas festas`);
   await page.goto(URL + "#inicio"); await prontoHome(page); await w(page, 1200);
   // testar com minha foto
   await page.locator("[data-testar]").click();
@@ -111,6 +128,8 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
     return { n: cs.length, venda: cs.slice(0, 2).every(c => c.classList.contains("venda")) && cs.filter(c => c.classList.contains("venda")).length === 2, w: cs[0].getBoundingClientRect().width, parcial: r1.left < innerWidth && r1.right > innerWidth, fundo: getComputedStyle(document.querySelector(".galeria-home")).backgroundColor }; });
   ok(gal.n === 10 && gal.venda && gal.fundo === "rgb(244, 237, 224)", `${nome}: galeria com as 10 campanhas, as 2 à venda primeiro`);
   if (nome === "celular") ok(gal.w >= 260 && gal.parcial, `${nome}: capas grandes (${Math.round(gal.w)} px) e a próxima aparece pela metade`);
+  const kv = await page.evaluate(() => ({ t: document.getElementById("kits-t")?.innerText.trim(), cs: [...document.querySelectorAll(".kitn")].map(k => ({ capas: k.querySelectorAll(".kitn-capas img").length, txt: k.innerText, btn: k.querySelector(".btn").innerText.trim(), href: k.querySelector(".btn").getAttribute("href") })) }));
+  ok(kv.t === "Escolha seu kit de Natal" && kv.cs.length === 2 && kv.cs.every(k => k.capas === 3 && /5 carrosséis \+ 5 roteiros de Reels \+ 5 sequências de Stories/.test(k.txt) && /Calendário de 10 dias/.test(k.txt) && /Kit por R\$ 89,90/.test(k.txt) && k.btn === "Ver os 3 planos") && /Para lojas/.test(kv.cs[0].txt) && kv.cs[1].href === "#campanha/seu-toque-nas-festas", `${nome}: "Escolha seu kit de Natal" com 3 capas, para quem é, o que vem e "Kit por R$ 89,90"`);
   const cols = await page.evaluate(() => ({ itens: document.querySelectorAll("#colecoes .col-item").length, atual: document.querySelector("#colecoes .col-item.atual")?.getAttribute("href"), gestao: getComputedStyle(document.querySelector("#gestao")).backgroundColor, link: !!document.querySelector("#gestao a#btn-gestao"), ordem: [...document.querySelectorAll("main > section, main > .natal > section")].map(s => s.id || s.className.split(" ")[0]) }));
   ok(cols.itens === 2 && cols.atual === "#campanhas", `${nome}: "Coleções POSTAGI" compacta, com Natal no Ar e a próxima temporada`);
   ok(cols.gestao === "rgba(0, 0, 0, 0)" && cols.link && cols.ordem[cols.ordem.length - 1] === "gestao", `${nome}: fecha com um convite discreto para a gestão mensal (${cols.ordem.join(" → ")})`);
@@ -127,10 +146,14 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
 await page.goto(URL); await prontoHome(page);
 await page.waitForFunction(() => document.querySelector(".ab-vp").dataset.volta === "1", null, { timeout: 3000 }).catch(() => {});
 ok(await page.evaluate(() => document.querySelector(".ab-vp").dataset.volta === "1" && parseFloat(getComputedStyle(document.querySelector(".ab-traco")).strokeDashoffset) < 1), "movimento reduzido: a volta aparece pronta");
-await page.locator('.seg [data-seg="servico"]').click(); await w(page, 150);
-ok(await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length) === 0, "movimento reduzido: troca de segmento sem animação");
-await page.locator("[data-nome-marca]").fill("Bia Make"); await page.locator("[data-nome-marca]").press("Enter"); await w(page, 100);
+await page.locator('.seg [data-seg="servico"]').click(); await w(page, 200);
+ok(await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length) === 0 && await frente(page) === "tres-estilos", "movimento reduzido: troca de segmento sem animação");
+await page.locator("[data-abrir-kit]").click(); await w(page, 150);
+ok(await page.evaluate(() => document.querySelector(".ab").dataset.kit === "aberto" && document.querySelectorAll(".ak").length === 3 && document.getAnimations().filter(a => a.playState === "running").length === 0), "movimento reduzido: o kit abre inteiro, sem animação");
+await page.locator("[data-ver-nome]").click(); await page.locator("[data-nome-marca]").fill("Bia Make"); await page.locator("[data-nome-marca]").press("Enter"); await w(page, 100);
 ok(await page.evaluate(() => document.querySelector('.ab-capa[data-pos="0"] .ab-circ').classList.contains("on") && document.getAnimations().filter(a => a.playState === "running").length === 0), "movimento reduzido: o traço do nome aparece pronto, sem animação");
+await arrastar(ctx, page, "#ab-trilho", 300, 80); await w(page, 200);
+ok(await frente(page) === "pronta-ceia", "movimento reduzido: dá para folhear todas as capas");
 await ctx.close();
 
 /* ===== campanha: miniaturas, carrossel e Stories ===== */

@@ -176,40 +176,64 @@ async function pecasCat(campId, carrId) {
 const desenharPeca = (ctx, p, i, marca, caixas) => desenharEstudio(ctx, p.x.telas[i], p.estilo, { marca, imgs: p.imgs[i], ajustes: p.x.telas[i].aj || [], caixas });
 const nomeDigitado = () => (guardado.get(NOME_K, "", ses || undefined) || "").trim();
 const vendasHome = () => SITE.publicos.map(p => campanhaDoPublico(p.id)).filter(Boolean);
-/* nome da campanha, preço inicial e "Ver campanha", junto da prévia */
-const ofertaHTML = seg => { const t = segCampanha(seg);
-  return `<span class="ab-of-txt"><b>${esc(t.nome)}</b><span>${semQuebra(aPartirMin)}</span></span><a class="btn ab-ver" href="#campanha/${t.id}" data-escolher><span>Ver campanha</span></a>`; };
+/* o kit de entrada (Natal Pronto): o que os R$ 89,90 compram, sempre lido da configuração */
+const kitBase = () => SITE.planos.find(p => p.nivel === 1) || planoPadrao(SITE);
+const kitTitulo = () => `Kit de ${kitBase().calendario} por ${fmtBRL(kitBase().preco)}`;
+/* as 5 capas da abertura: as 3 da amostra primeiro, depois os outros carrosséis do kit */
+const capasDaFaixa = seg => { const t = segCampanha(seg), a = ab(seg), n1 = CATALOGO[t.id].carrosseis.filter(x => x.nivel === 1).map(x => x.id);
+  return [...a.capas, ...n1.filter(id => !a.capas.includes(id))]; };
+/* as 3 amostras reais que o "Abrir meu kit" revela: Stories, abertura do Reel e Dia 1 */
+function amostrasHTML(seg) {
+  const t = segCampanha(seg), d = DEMOS[t.id], tr = d.trechos, dia = tr.calendario[0], x1 = carrDoCat(t.id, d.abertura.primeiroDia.carrossel);
+  return `<article class="ak ak-story"><p class="ak-rot">Stories · tela ${tr.story.tela} de 3</p>
+      <canvas width="1080" height="1920" data-ak-story role="img" aria-label="Tela de Stories: ${esc(tr.story.nome)}"></canvas>
+      <p class="ak-nota">${esc(tr.story.adesivo)}</p></article>
+    <article class="ak ak-reel"><p class="ak-rot">Roteiro de Reel · ${esc(tr.reel.duracao)}</p><h3>${marc(tr.reel.nome)}</h3>
+      <p><b>Abertura.</b> Grave: ${marc(tr.reel.abertura.filmar)}</p><p class="ak-fala">Fale: “${marc(tr.reel.abertura.fala)}”</p>
+      <p><b>Cena 1.</b> Grave: ${marc(tr.reel.cena.filmar)}</p><p class="ak-nota">Texto na tela: “${marc(tr.reel.cena.texto)}”</p></article>
+    <article class="ak ak-dia"><p class="ak-rot">Calendário · Dia ${dia.dia}</p>
+      <div class="ak-dia-in"><canvas width="1080" height="1350" data-ak-dia role="img" aria-label="Capa do carrossel ${esc(x1.nome)}"></canvas>
+      <ul>${dia.pecas.map(pc => `<li>${marc(pc)}</li>`).join("")}</ul></div>
+      <p><b>Preparar.</b> ${esc(d.abertura.primeiroDia.instrucao)}</p></article>`;
+}
 function viewInicio() {
-  const seg = estado.publico, a = ab(seg), t = segCampanha(seg), nome = guardado.get(NOME_K, "", ses || undefined);
+  const seg = estado.publico, a = ab(seg), t = segCampanha(seg), nome = guardado.get(NOME_K, "", ses || undefined), kb = kitBase();
   const vendas = vendasHome(), ids = [...vendas.map(v => v.id), ...Object.keys(CATALOGO).filter(id => !vendas.some(v => v.id === id))];
   const nCarr = Object.values(CATALOGO).reduce((n, c) => n + c.carrosseis.length, 0), nCamp = Object.keys(CATALOGO).length;
   const l = linkContato(SITE.contatoGestao, SITE.mensagemGestao);
   return `
   <div class="natal">
-  <section class="ab" id="campanhas" data-seg="${seg}">
+  <section class="ab" id="campanhas" data-seg="${seg}" data-kit="fechado">
     <div class="wrap ab-in">
-      <div class="ab-txt">
+      <div class="ab-cab">
         <p class="ab-colecao"><span class="ab-col-n">Coleção 01</span><span class="ab-col-nome"><span aria-hidden="true">✦</span> Natal no Ar</span></p>
         <h1 class="ab-h1"><span class="ab-pre">Fim de ano corrido?</span><span class="ab-big">Seu conteúdo <span class="ab-vp"><em>vem pronto.</em><svg class="ab-volta" aria-hidden="true"><path class="ab-traco"/><circle class="ab-ponto" r="6"/></svg></span></span></h1>
-        <p class="ab-apoio">Campanhas de Natal para o Instagram. Você coloca suas fotos e a sua marca, e publica.</p>
       </div>
-      <div class="ab-deck">
-        <div class="seg" role="radiogroup" aria-label="Seu negócio">
-          ${SITE.publicos.map(p => `<button type="button" role="radio" data-seg="${p.id}" aria-checked="${p.id === seg}">${p.id === "loja" ? "Tenho uma loja" : "Presto serviços"}</button>`).join("")}
+      <div class="seg" role="radiogroup" aria-label="Seu negócio">
+        ${SITE.publicos.map(p => `<button type="button" role="radio" data-seg="${p.id}" aria-checked="${p.id === seg}">${p.id === "loja" ? "Tenho uma loja" : "Presto serviços"}</button>`).join("")}
+      </div>
+      <div class="ab-palco">
+        <div class="ab-trilho" id="ab-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Os ${kb.carrosseis} carrosséis do kit. Deslize para folhear.">
+          ${capasDaFaixa(seg).map((id, i) => `<figure class="ab-capa" data-i="${i}"><canvas width="1080" height="1350" role="img"></canvas><svg class="ab-circ" viewBox="0 0 1080 1350" preserveAspectRatio="none" aria-hidden="true"><path/></svg></figure>`).join("")}
         </div>
-        <div class="ab-pilha" id="ab-pilha" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Capas da campanha. Deslize para folhear.">
-          ${[0, 1, 2].map(i => `<figure class="ab-capa" data-i="${i}" data-pos="${i}"><canvas width="1080" height="1350" role="img"></canvas><svg class="ab-circ" viewBox="0 0 1080 1350" preserveAspectRatio="none" aria-hidden="true"><path/></svg></figure>`).join("")}
+        <div class="ab-nav"><button type="button" class="ab-seta" data-ab-ir="-1" aria-label="Capa anterior">‹</button><span class="ab-cont" data-ab-cont aria-live="polite">1 / ${kb.carrosseis}</span><button type="button" class="ab-seta" data-ab-ir="1" aria-label="Próxima capa">›</button></div>
+        <div class="ab-kit" id="ab-kit" role="region" aria-label="Amostras do kit" hidden>
+          <button type="button" class="ab-voltar" data-fechar-kit>‹ Voltar às capas</button>
+          <div class="ab-amostras" data-amostras>${amostrasHTML(seg)}</div>
         </div>
-        <div class="ab-pe">
-          <button type="button" class="ab-seta" data-ab-ir="-1" aria-label="Capa anterior">‹</button>
-          <span class="ab-pontos" aria-hidden="true">${[0, 1, 2].map(i => `<i data-ab-p="${i}"></i>`).join("")}</span>
-          <button type="button" class="ab-seta" data-ab-ir="1" aria-label="Próxima capa">›</button>
+      </div>
+      <div class="ab-compra">
+        <p class="ab-preco" data-kit-titulo>${esc(kitTitulo())}</p>
+        <ul class="ab-inclui"><li>${kb.carrosseis} carrosséis editáveis</li><li>${kb.roteiros} roteiros de Reels</li><li>${kb.stories} sequências de Stories</li><li>Calendário de publicação</li></ul>
+        <div class="ab-acoes">
+          <button type="button" class="btn grande ab-abrir" data-abrir-kit aria-expanded="false" aria-controls="ab-kit"><span>Abrir meu kit</span></button>
+          <a class="btn grande ab-planos" href="#campanha/${t.id}" data-voltar-planos data-escolher hidden><span>Ver os 3 planos</span></a>
+          <button type="button" class="ab-link" data-ver-nome hidden>Ver com o nome da minha marca</button>
         </div>
-        <div class="ab-nome">
-          <label for="nome-marca">Como ficaria com o nome da sua marca?</label>
+        <div class="ab-nome" data-ab-nome hidden>
+          <label for="nome-marca">O nome da sua marca</label>
           <input id="nome-marca" data-nome-marca maxlength="40" autocomplete="organization" enterkeyhint="done" placeholder="${esc(a.marcaVazia)}" value="${esc(nome)}">
         </div>
-        <div class="ab-oferta" data-oferta>${ofertaHTML(seg)}</div>
       </div>
     </div>
   </section>
@@ -228,6 +252,24 @@ function viewInicio() {
       </ol>
       <a class="btn grande" href="#editar/${t.id}/${a.carrossel}" data-testar><span>Testar com minha foto</span></a>
     </div>
+  </section>
+
+  <section class="wrap kits-sec" id="kits" aria-labelledby="kits-t">
+    <h2 id="kits-t" class="h2-sec">Escolha seu kit de Natal</h2>
+    <div class="kits">${vendas.map(v => { const d = DEMOS[v.id], kb = kitBase();
+      return `<article class="kitn">
+        <a class="kitn-capas" href="#campanha/${v.id}" data-voltar-planos aria-label="Ver os planos de ${esc(v.nome)}">${d.abertura.capas.slice(0, 3).map((c, i) => `<img data-capa-carr="${v.id}:${c}" alt="${i ? "" : `Capas do kit ${esc(v.nome)}`}" loading="lazy">`).join("")}</a>
+        <div class="kitn-txt">
+          <p class="kitn-publico">${esc(d.abertura.publico)}</p>
+          <h3>${esc(v.nome)}</h3>
+          <div class="kitn-conjunto">
+            <p class="kitn-itens">${kb.carrosseis} carrosséis + ${kb.roteiros} roteiros de Reels + ${kb.stories} sequências de Stories</p>
+            <p class="kitn-cal">Calendário de ${esc(kb.calendario)}</p>
+            <p class="kitn-preco">Kit por <b>${fmtBRL(kb.preco)}</b></p>
+          </div>
+          <a class="btn grande" href="#campanha/${v.id}" data-voltar-planos><span>Ver os 3 planos</span></a>
+        </div>
+      </article>`; }).join("")}</div>
   </section>
 
   <section class="bloco galeria-home" aria-labelledby="gal-t">
@@ -283,31 +325,69 @@ async function desenharDia1(campId) {
 }
 function montarCapasCampanhas() {
   document.querySelectorAll("[data-capa-camp]").forEach(img => capaCat(img.dataset.capaCamp, null, 540).then(u => { img.src = u; }));
+  document.querySelectorAll("[data-capa-carr]").forEach(img => { const [c, x] = img.dataset.capaCarr.split(":"); capaCat(c, x, 420).then(u => { img.src = u; }); });
 }
-/* abertura: o sublinhado de "vem pronto.", as 3 capas da campanha, o nome da marca nas capas */
+/* abertura: as capas do kit numa faixa diagonal (no celular, uma faixa que se folheia), o gesto de
+   "Abrir meu kit" (as capas se afastam e aparecem 3 amostras reais) e o nome da marca nas capas.
+   A posição da faixa é um número (pos = capa da frente); cada capa se coloca pela distância até ela. */
+const JEITO = [[0, 0], [2.2, 14], [-1.6, -10], [2.8, 8], [-2, -6]]; // inclinação (graus) e altura (px) de cada capa
 function montarAbertura() {
   const raiz = $(".ab"); if (!raiz) return null;
-  const pilha = $("#ab-pilha"), cartoes = [...pilha.querySelectorAll(".ab-capa")], input = $("[data-nome-marca]");
-  let seg = estado.publico, dados = null, versao = 0, ordem = [0, 1, 2], vivo = true, espera = 0, ultimo = input.value.trim();
-  const ac = new AbortController();
+  const trilho = $("#ab-trilho"), cartoes = [...trilho.querySelectorAll(".ab-capa")], input = $("[data-nome-marca]"), kit = $("#ab-kit");
+  let seg = estado.publico, dados = null, versao = 0, vivo = true, espera = 0, ultimo = input.value.trim(), pos = 0, raf = 0, aberto = false, fade = 1;
+  const ac = new AbortController(), n = cartoes.length;
   const marcaAgora = () => (input.value || "").trim() || ab(seg).marcaVazia;
+  const celular = () => !matchMedia("(min-width:900px)").matches;
   async function carregar(s) {
-    const t = segCampanha(s), a = ab(s);
-    const [capas] = await Promise.all([Promise.all(a.capas.map(id => pecasCat(t.id, id))), carregarFontes()]);
-    return { t, a, capas };
+    const t = segCampanha(s);
+    const [capas] = await Promise.all([Promise.all(capasDaFaixa(s).map(id => pecasCat(t.id, id))), carregarFontes()]);
+    return { t, capas, primeiro: await pecasCat(t.id, DEMOS[t.id].abertura.primeiroDia.carrossel) };
   }
   function pintar() {
     if (!dados || !vivo) return;
     const marca = marcaAgora();
     cartoes.forEach((c, i) => { const cx = []; desenharPeca(c.querySelector("canvas").getContext("2d"), dados.capas[i], 0, marca, cx);
       c.caixaMarca = cx.find(b => b.campo === "marca") || null; c.querySelector("canvas").setAttribute("aria-label", `Capa: ${dados.capas[i].x.nome}`); });
-    raiz.dataset.marca = marca; raiz.dataset.carrossel = dados.capas[ordem[0]].x.id; raiz.dataset.pronto = "1";
+    pintarAmostras();
+    raiz.dataset.marca = marca; raiz.dataset.carrossel = dados.capas[frente()].x.id; raiz.dataset.pronto = "1";
+  }
+  function pintarAmostras() {
+    if (!dados) return; const marca = marcaAgora(), t = dados.t, st = DEMOS[t.id].trechos.story;
+    const cs = kit.querySelector("[data-ak-story]"); if (cs) desenharExemplo(cs, { ...st, estilo: estiloOriginal(t.id, { nivel: 1 }) }, { marca });
+    const cd = kit.querySelector("[data-ak-dia]"); if (cd) desenharPeca(cd.getContext("2d"), dados.primeiro, 0, marca);
+  }
+  const frente = () => Math.max(0, Math.min(n - 1, Math.round(pos)));
+  /* cada capa se coloca pela distância d até a da frente: diagonal no computador, faixa no celular */
+  function dispor() {
+    raf = 0; const cel = celular(), cw = cartoes[0].offsetWidth || 280;
+    const passoX = cw * (cel ? .8 : .62), passoY = cel ? -cw * .03 : -cw * .16, giro = cel ? .5 : 1;
+    cartoes.forEach((c, i) => {
+      const d = i - pos, ad = Math.abs(d), [r, h] = JEITO[i % JEITO.length];
+      let x = d * passoX, y = d * passoY + h * giro * Math.min(ad, 1), rot = (cel ? -1 : -4) + r * giro * Math.min(ad, 1), sc = 1 - Math.min(ad, 3) * (cel ? .03 : .05);
+      let op = d < 0 ? Math.max(0, 1 + d * 1.4) : ad > 3.4 ? Math.max(0, 4.4 - ad) : 1;
+      if (aberto) { x = x * 1.6 + (d >= 0 ? cw * .9 : -cw * .4); y += cel ? 0 : -cw * .1; sc *= .86; op *= cel ? 0 : .22; }
+      c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      c.style.opacity = (op * fade).toFixed(3); c.style.zIndex = String(50 - Math.round(ad * 10));
+      c.dataset.pos = String(Math.round(d)); c.setAttribute("aria-hidden", String(Math.round(d) !== 0));
+    });
+    const f = frente(); raiz.querySelector("[data-ab-cont]").textContent = `${f + 1} / ${n}`;
+    raiz.querySelectorAll("[data-ab-ir]").forEach(b => { b.disabled = (+b.dataset.abIr < 0 && f === 0) || (+b.dataset.abIr > 0 && f === n - 1); });
+    if (dados) raiz.dataset.carrossel = dados.capas[f].x.id;
+  }
+  const agendar = () => { if (!raf) raf = requestAnimationFrame(dispor); };
+  let tween = 0;
+  function irPara(alvo, dur = 420) {
+    alvo = Math.max(0, Math.min(n - 1, alvo)); cancelAnimationFrame(tween); limparCirculo();
+    if (calmo() || dur === 0) { pos = alvo; dispor(); return Promise.resolve(); }
+    const de = pos, t0 = performance.now();
+    return new Promise(ok => { const passo = agora => { const k = Math.min(1, (agora - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      pos = de + (alvo - de) * e; dispor(); if (k < 1) tween = requestAnimationFrame(passo); else ok(); }; tween = requestAnimationFrame(passo); });
   }
   /* o traço coral circula a assinatura da capa da frente, uma vez */
   const limparCirculo = () => cartoes.forEach(c => { const sv = c.querySelector(".ab-circ"); sv.getAnimations({ subtree: true }).forEach(an => an.cancel()); sv.classList.remove("on"); });
   function circular() {
     limparCirculo();
-    const c = cartoes[ordem[0]], b = c.caixaMarca; if (!b) return;
+    const c = cartoes[frente()], b = c.caixaMarca; if (!b) return;
     const sv = c.querySelector(".ab-circ"), path = sv.querySelector("path");
     const esq = b.alinhar === "center" ? b.x + (b.maxW - b.w) / 2 : b.alinhar === "right" ? b.x + b.maxW - b.w : b.x, cx = esq + b.w / 2, cy = b.y + b.h / 2, rx = b.w / 2 + 46, ry = b.h / 2 + 30, a0 = Math.PI * 1.08, volta = Math.PI * 2 * 1.08, pts = [];
     for (let k = 0; k <= 72; k++) { const f = k / 72, an = a0 + volta * f, w = 1 + .025 * Math.sin(3 * an + .5);
@@ -319,55 +399,70 @@ function montarAbertura() {
     path.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 750, easing: "cubic-bezier(.5,0,.25,1)", fill: "both" });
     sv.animate([{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800, fill: "forwards" }).finished.then(() => sv.classList.remove("on")).catch(() => {});
   }
-  /* o nome entra na arte quando a pessoa termina de digitar (pausa, Enter ou sair do campo) */
   function confirmarNome() {
     clearTimeout(espera); const v = input.value.trim(); if (v === ultimo) return; ultimo = v;
     pintar(); if (v) circular(); else limparCirculo();
   }
-  const aplicar = () => { ordem.forEach((c, pos) => { cartoes[c].dataset.pos = pos; });
-    raiz.querySelectorAll("[data-ab-p]").forEach((p, k) => p.classList.toggle("on", k === ordem[0]));
-    if (dados) raiz.dataset.carrossel = dados.capas[ordem[0]].x.id; };
-  const girar = d => { limparCirculo(); ordem = d > 0 ? [ordem[1], ordem[2], ordem[0]] : [ordem[2], ordem[0], ordem[1]]; aplicar(); };
-  const ir = i => { let n = 0; while (ordem[0] !== i && n++ < 3) girar(1); };
-  // folhear com o dedo (ou o mouse): a capa da frente acompanha
-  let x0 = null, dx = 0, frente = null, alvo = null;
-  pilha.addEventListener("pointerdown", e => { alvo = e.target.closest(".ab-capa"); frente = cartoes[ordem[0]]; x0 = e.clientX; dx = 0; frente.classList.add("arrasta"); pilha.setPointerCapture(e.pointerId); });
-  pilha.addEventListener("pointermove", e => { if (x0 == null) return; dx = e.clientX - x0; frente.style.transform = `translateX(${dx}px)`; });
-  const soltar = () => { if (x0 == null) return; frente.classList.remove("arrasta"); frente.style.transform = "";
-    if (Math.abs(dx) > 45) girar(dx < 0 ? 1 : -1);
-    else if (alvo && alvo.dataset.pos !== "0") ir(+alvo.dataset.i); // tocar numa capa de trás traz ela para a frente
-    x0 = null; };
-  pilha.addEventListener("pointerup", soltar); pilha.addEventListener("pointercancel", soltar);
-  pilha.addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); girar(1); } if (e.key === "ArrowLeft") { e.preventDefault(); girar(-1); } });
-  raiz.addEventListener("click", e => { const b = e.target.closest("[data-ab-ir]"); if (b) girar(+b.dataset.abIr); });
+  /* abrir o kit: as capas se afastam e aparecem as 3 amostras; "Ver os 3 planos" e "Ver com o nome" */
+  function abrirKit(abrir) {
+    if (abrir === aberto) return; aberto = abrir; limparCirculo();
+    raiz.dataset.kit = abrir ? "aberto" : "fechado";
+    $("[data-abrir-kit]").setAttribute("aria-expanded", String(abrir)); $("[data-abrir-kit]").hidden = abrir;
+    $(".ab-planos").hidden = !abrir; $("[data-ver-nome]").hidden = !abrir || !$("[data-ab-nome]").hidden;
+    kit.hidden = !abrir; raiz.querySelector(".ab-nav").hidden = abrir;
+    if (abrir) { pintarAmostras(); kit.querySelector(".ab-amostras").scrollLeft = 0; }
+    if (!calmo()) { cartoes.forEach(c => c.classList.add("solta")); setTimeout(() => cartoes.forEach(c => c.classList.remove("solta")), 700);
+      if (abrir) kit.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: 160, easing: "cubic-bezier(.2,.8,.25,1)", fill: "backwards" }); }
+    dispor();
+    if (abrir && celular()) kit.scrollIntoView({ block: "nearest", behavior: calmo() ? "auto" : "smooth" });
+  }
+  // folhear com o dedo ou o mouse: a faixa acompanha; tocar numa capa de trás traz ela para a frente
+  let x0 = null, p0 = 0, dx = 0, alvo = null, mexeu = false;
+  trilho.addEventListener("pointerdown", e => { if (aberto) return; alvo = e.target.closest(".ab-capa"); x0 = e.clientX; p0 = pos; dx = 0; mexeu = false; cancelAnimationFrame(tween); trilho.setPointerCapture(e.pointerId); });
+  trilho.addEventListener("pointermove", e => { if (x0 == null) return; dx = e.clientX - x0; if (Math.abs(dx) > 6) mexeu = true; if (!mexeu) return;
+    const cw = cartoes[0].offsetWidth, passo = cw * (celular() ? .8 : .62); pos = Math.max(-.35, Math.min(n - .65, p0 - dx / passo)); limparCirculo(); agendar(); });
+  const soltar = () => { if (x0 == null) return; x0 = null;
+    if (mexeu) irPara(Math.round(pos + (dx < 0 ? .25 : -.25) * (Math.abs(dx) > 30)), 320);
+    else if (alvo) irPara(+alvo.dataset.i); };
+  trilho.addEventListener("pointerup", soltar); trilho.addEventListener("pointercancel", soltar);
+  trilho.addEventListener("wheel", e => { if (aberto || Math.abs(e.deltaX) < Math.abs(e.deltaY) || Math.abs(e.deltaX) < 8) return; e.preventDefault(); const ag = performance.now(); if (ag - (trilho.roda || 0) < 380) return; trilho.roda = ag; irPara(frente() + Math.sign(e.deltaX), 380); }, { passive: false, signal: ac.signal });
+  trilho.addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); irPara(frente() + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); irPara(frente() - 1); } });
+  raiz.addEventListener("click", e => {
+    const b = e.target.closest("[data-ab-ir]"); if (b) { irPara(frente() + +b.dataset.abIr); return; }
+    if (e.target.closest("[data-abrir-kit]")) { abrirKit(true); return; }
+    if (e.target.closest("[data-fechar-kit]")) { abrirKit(false); return; }
+    if (e.target.closest("[data-ver-nome]")) { $("[data-ab-nome]").hidden = false; $("[data-ver-nome]").hidden = true; abrirKit(false); irPara(0); input.focus({ preventScroll: true });
+      if (celular()) trilho.scrollIntoView({ block: "start", behavior: calmo() ? "auto" : "smooth" }); return; }
+  }, { signal: ac.signal });
   input.addEventListener("input", () => { if (ses) guardado.set(NOME_K, input.value, ses); clearTimeout(espera); espera = setTimeout(confirmarNome, 700); });
   input.addEventListener("change", confirmarNome);
   input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); confirmarNome(); input.blur(); } });
-  // troca de segmento: as capas deslizam para o lado e as novas chegam pelo outro
-  const mover = (de, para, dur, atraso) => calmo() ? Promise.resolve() : Promise.all(cartoes.map(c => { const fim = getComputedStyle(c).transform, base = fim === "none" ? "" : fim;
-    return c.animate(de ? [{ transform: `translateX(${de}%) ${base}`, opacity: 0 }, { transform: base || "none", opacity: 1 }] : [{ transform: base || "none", opacity: 1 }, { transform: `translateX(${para}%) ${base}`, opacity: 0 }],
-      { duration: dur, delay: atraso(+c.dataset.pos), easing: de ? "cubic-bezier(.2,.8,.25,1)" : "cubic-bezier(.5,0,.75,0)", fill: de ? "backwards" : "forwards" }).finished.catch(() => {}); }));
+  addEventListener("resize", agendar, { signal: ac.signal });
+  // troca de segmento: a faixa sai pelo lado, as capas da outra campanha chegam e repousam
   async function trocar(novo) {
     if (novo === seg) return;
-    const lado = SITE.publicos.findIndex(p => p.id === novo) > SITE.publicos.findIndex(p => p.id === seg) ? -1 : 1;
+    const lado = SITE.publicos.findIndex(p => p.id === novo) > SITE.publicos.findIndex(p => p.id === seg) ? 1 : -1;
     seg = novo; estado.publico = novo; guardado.set("nna-publico", novo); limparCirculo();
     raiz.dataset.seg = novo; raiz.querySelectorAll(".seg [data-seg]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.seg === novo)));
     const t = segCampanha(novo), a = ab(novo);
-    $("[data-oferta]").innerHTML = ofertaHTML(novo); input.placeholder = a.marcaVazia;
+    $(".ab-planos").setAttribute("href", `#campanha/${t.id}`); input.placeholder = a.marcaVazia;
     const ts = $("[data-testar]"); if (ts) ts.setAttribute("href", `#editar/${t.id}/${a.carrossel}`);
     const v = ++versao, prox = carregar(novo);
-    await mover(0, lado * 70, 260, p => p * 40);
+    if (!calmo()) { const de = pos, t0 = performance.now();
+      await new Promise(ok => { const passo = agora => { const k = Math.min(1, (agora - t0) / 260); pos = de + lado * 1.6 * k * k; fade = 1 - k; dispor(); if (k < 1) requestAnimationFrame(passo); else ok(); }; requestAnimationFrame(passo); }); }
     const d = await prox; if (v !== versao) return;
-    dados = d; ordem = [0, 1, 2]; aplicar(); cartoes.forEach(c => c.getAnimations().forEach(an => an.cancel())); pintar();
-    await mover(-lado * 70, 0, 520, p => (2 - p) * 60);
+    dados = d; kit.querySelector("[data-amostras]").innerHTML = amostrasHTML(novo); pintar();
+    fade = 1; pos = calmo() ? 0 : -lado * 1.4; dispor(); await irPara(0, 640);
   }
-  raiz.addEventListener("click", e => { const b = e.target.closest(".seg [data-seg]"); if (b) trocar(b.dataset.seg); });
+  raiz.addEventListener("click", e => { const b = e.target.closest(".seg [data-seg]"); if (b) trocar(b.dataset.seg); }, { signal: ac.signal });
   raiz.addEventListener("keydown", e => { const b = e.target.closest(".seg [data-seg]"); if (!b || !/Arrow(Left|Right|Up|Down)/.test(e.key)) return; e.preventDefault();
-    const ids = SITE.publicos.map(p => p.id), n = ids[(ids.indexOf(seg) + 1) % ids.length]; trocar(n); raiz.querySelector(`.seg [data-seg="${n}"]`).focus(); });
+    const ids = SITE.publicos.map(p => p.id), nx = ids[(ids.indexOf(seg) + 1) % ids.length]; trocar(nx); raiz.querySelector(`.seg [data-seg="${nx}"]`).focus(); }, { signal: ac.signal });
   const volta = montarVolta(raiz.querySelector(".ab-vp"), ac.signal);
-  (async () => { const v = ++versao; const d = await carregar(seg); if (v !== versao) return; dados = d; aplicar(); pintar(); mover(-70, 0, 620, p => (2 - p) * 70); })();
+  // entrada: a faixa desliza brevemente e repousa na primeira capa
+  pos = calmo() ? 0 : 2.4; fade = calmo() ? 1 : 0; dispor();
+  (async () => { const v = ++versao; const d = await carregar(seg); if (v !== versao) return; dados = d; pintar(); fade = 1; await irPara(0, 1100); })();
   const video = montarVideo(ac.signal);
-  return { destruir: () => { vivo = false; clearTimeout(espera); ac.abort(); volta.parar(); video && video.pause(); } };
+  return { destruir: () => { vivo = false; clearTimeout(espera); cancelAnimationFrame(tween); ac.abort(); volta.parar(); video && video.pause(); } };
 }
 /* vídeo: parado na capa; o botão toca do início, com som e os controles do aparelho (pausa, avanço, volume) */
 function montarVideo(sinal) {
