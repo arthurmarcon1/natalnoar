@@ -11,10 +11,14 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { erro: "Método não permitido." }, { Allow: "POST" });
   const segredo = process.env.ACESSO_SECRET;
   if (!segredo) return json(res, 400, { erro: "Servidor sem ACESSO_SECRET." });
-  const k = new URL(req.url, "http://x").searchParams.get("k");
+  const q = new URL(req.url, "http://x").searchParams, k = q.get("k");
   if (!segredoConfere(k, tokenWebhook(segredo))) return json(res, 401, { erro: "Não autorizado." });
   let d; try { d = JSON.parse((await lerCorpo(req)) || "{}"); } catch { return json(res, 400, { erro: "JSON inválido." }); }
-  const pedido = lerPedido(d.order_nsu, segredo);
+  // o pedido completo vem no endereço do aviso (?p=) e o order_nsu é o número curto dele.
+  // Links criados antes de 02/12/2026 mandavam o pedido completo no próprio order_nsu.
+  let pedido = lerPedido(q.get("p"), segredo);
+  if (pedido && d.order_nsu !== pedido.ordem) pedido = null;
+  if (!pedido) { pedido = lerPedido(d.order_nsu, segredo); if (pedido) pedido.ordem = pedido.nsu; }
   if (!pedido) return json(res, 200, { ok: true, ignorado: "pedido-desconhecido" });           // não é nosso: não adianta repetir
   const c = await conferirPagamento(pedido, { transacao: d.transaction_nsu, slug: d.invoice_slug || d.slug });
   if (!c.pago) return json(res, /^http-5/.test(c.motivo) ? 400 : 200, { ok: !/^http-5/.test(c.motivo), pago: false, motivo: c.motivo });

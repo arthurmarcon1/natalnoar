@@ -3,7 +3,8 @@
    Só roda no servidor (funções em api/). Nada aqui vai para o navegador.
 
    Sem banco de dados:
-   - O PEDIDO viaja no próprio order_nsu, assinado com HMAC (coleção, plano, valor em centavos,
+   - O PEDIDO viaja no endereço do aviso e no de volta (?pedido=); o order_nsu é um número curto derivado
+     dele (ordemCurta), porque o checkout recusa campos com mais de 128 caracteres. Assinado com HMAC (coleção, plano, valor em centavos,
      e-mail e data). O preço é sempre o do servidor (SITE.planos); ninguém consegue alterar o pedido
      sem invalidar a assinatura.
    - O ACESSO é determinístico: o mesmo pedido gera sempre o mesmo link (data de emissão = data do
@@ -58,7 +59,7 @@ export function criarPedido({ campanha, plano: planoId, email, teste = false }, 
   // formato curto (o limite do order_nsu não é documentado): campanha~plano~valor~e-mail~data(base 36)~teste
   const dados = b64([campanha, plano.id, valor, email, Math.floor(agora / 1000).toString(36), valor !== centavos(plano) ? 1 : 0].join("~"));
   const nsu = `${dados}.${hmac("pedido", dados, segredo).slice(0, 22)}`;
-  return { nsu, campanha, tema, plano, valor, email, criado: Math.floor(agora / 1000) * 1000, teste: valor !== centavos(plano) };
+  return { nsu, ordem: ordemCurta(nsu, segredo), campanha, tema, plano, valor, email, criado: Math.floor(agora / 1000) * 1000, teste: valor !== centavos(plano) };
 }
 export function lerPedido(nsu, segredo) {
   if (!segredo || typeof nsu !== "string" || nsu.length > 600) return null;
@@ -67,7 +68,15 @@ export function lerPedido(nsu, segredo) {
   const [c, pl, v, e, t, x] = Buffer.from(dados, "base64url").toString("utf8").split("~");
   const tema = temaPorId(SITE, c), plano = planoPorId(SITE, pl), valor = Number(v), criado = parseInt(t, 36) * 1000;
   if (!tema || !plano || !EMAIL_OK(e) || !Number.isInteger(valor) || !(criado > 0)) return null;
-  return { nsu, campanha: c, tema, plano, valor, email: e, criado, teste: x === "1" };
+  return { nsu, ordem: ordemCurta(nsu, segredo), campanha: c, tema, plano, valor, email: e, criado, teste: x === "1" };
+}
+/* número do pedido que vai para a InfinitePay (order_nsu): curto, só letras, números e hífen.
+   O checkout recusa campos com mais de 128 caracteres (suporte da InfinitePay, 02/12/2026), e o pedido
+   assinado cresce com o e-mail. O pedido completo viaja no endereço do aviso e no de volta (?pedido=). */
+export const DESCRICAO_MAX = 120;
+export function ordemCurta(nsu, segredo) {
+  let quando = ""; try { quando = Buffer.from(String(nsu).split(".")[0], "base64url").toString("utf8").split("~")[4] || ""; } catch {}
+  return `PG-${quando.replace(/[^0-9a-z]/g, "")}-${createHmac("sha256", segredo).update(`ordem:${nsu}`).digest("hex").slice(0, 12)}`;
 }
 
 /* ---------- InfinitePay ---------- */
@@ -79,10 +88,10 @@ export async function criarLink(pedido, { base, segredo }) {
   const handle = process.env.INFINITEPAY_HANDLE;
   if (!handle) throw Object.assign(new Error("Pagamento ainda não configurado (INFINITEPAY_HANDLE)."), { status: 503 });
   const corpo = {
-    handle, order_nsu: pedido.nsu,
-    items: [{ quantity: 1, price: pedido.valor, description: `Natal no Ar · ${pedido.tema.nome} · ${pedido.plano.nome}${pedido.teste ? " (teste)" : ""}` }],
-    redirect_url: `${base}/retorno.html`,
-    webhook_url: `${base}/api/infinitepay?k=${tokenWebhook(segredo)}${naPrevia() && process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? `&x-vercel-protection-bypass=${encodeURIComponent(process.env.VERCEL_AUTOMATION_BYPASS_SECRET)}` : ""}`,
+    handle, order_nsu: pedido.ordem,
+    items: [{ quantity: 1, price: pedido.valor, description: `Natal no Ar · ${pedido.tema.nome} · ${pedido.plano.nome}${pedido.teste ? " (teste)" : ""}`.slice(0, DESCRICAO_MAX) }],
+    redirect_url: `${base}/retorno.html?pedido=${encodeURIComponent(pedido.nsu)}`,
+    webhook_url: `${base}/api/infinitepay?k=${tokenWebhook(segredo)}&p=${encodeURIComponent(pedido.nsu)}${naPrevia() && process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? `&x-vercel-protection-bypass=${encodeURIComponent(process.env.VERCEL_AUTOMATION_BYPASS_SECRET)}` : ""}`,
     customer: { email: pedido.email }
   };
   // com a API Key: link de pagamento único, válido por 2 dias, Pix e cartão (o cartão não pode ser desligado),
@@ -106,7 +115,7 @@ export async function criarLink(pedido, { base, segredo }) {
 export async function conferirPagamento(pedido, { transacao, slug }) {
   if (!transacao || !slug) return { pago: false, motivo: "sem-transacao" };
   const r = await fetch(`${API()}/payment_check`, { method: "POST", headers: cabecalhos(),
-    body: JSON.stringify({ handle: process.env.INFINITEPAY_HANDLE, order_nsu: pedido.nsu, transaction_nsu: String(transacao), slug: String(slug) }) });
+    body: JSON.stringify({ handle: process.env.INFINITEPAY_HANDLE, order_nsu: pedido.ordem || pedido.nsu, transaction_nsu: String(transacao), slug: String(slug) }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) return { pago: false, motivo: `http-${r.status}` };
   if (!d.success || !d.paid) return { pago: false, motivo: "nao-pago" };

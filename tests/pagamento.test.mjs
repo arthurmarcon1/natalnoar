@@ -35,7 +35,14 @@ function chamar(handler, { method = "POST", url = "/", headers = {}, body } = {}
   });
 }
 const emails = () => readdirSync(saida).map(f => JSON.parse(readFileSync(join(saida, f), "utf8")));
-const webhook = (k, corpo) => chamar(apiWebhook, { url: `/api/infinitepay?k=${k}`, body: corpo });
+// como a InfinitePay avisa: no webhook_url do link (com ?p=<pedido>), com o order_nsu curto no corpo
+const linkDo = nsu => ip.links.find(l => l.redirect_url.endsWith(encodeURIComponent(nsu)));
+const ordemDo = nsu => linkDo(nsu).order_nsu;
+const webhook = (k, corpo) => {
+  const l = ip.links.find(x => x.order_nsu === corpo.order_nsu);
+  const p = l ? new URL(l.webhook_url).searchParams.get("p") : null;
+  return chamar(apiWebhook, { url: `/api/infinitepay?k=${k}${p ? `&p=${encodeURIComponent(p)}` : ""}`, body: corpo });
+};
 const K = P.tokenWebhook(SEG);
 
 test("pedido: preço do servidor nos três planos, link com redirect e webhook", async () => {
@@ -44,11 +51,19 @@ test("pedido: preço do servidor nos três planos, link com redirect e webhook",
     assert.equal(r.status, 200); assert.equal(r.json.resumo.valor, v); assert.match(r.json.url, /^https:\/\//);
     const l = ip.links.at(-1);
     assert.equal(l.items[0].price, v, "o preço enviado é o do servidor, nunca o do navegador");
-    assert.equal(l.handle, "loja-teste"); assert.equal(l.order_nsu, r.json.pedido); assert.equal(l.customer.email, "maria@teste.com");
-    assert.equal(l.redirect_url, "https://natal.test/retorno.html"); assert.equal(l.webhook_url, `https://natal.test/api/infinitepay?k=${K}`);
-    assert.ok(l.order_nsu.length < 200);
+    assert.equal(l.handle, "loja-teste"); assert.equal(l.customer.email, "maria@teste.com");
+    // order_nsu curto (o checkout recusa campos com mais de 128 caracteres); o pedido completo vai nos endereços
+    assert.match(l.order_nsu, /^PG-[0-9a-z]+-[0-9a-f]{12}$/); assert.ok(l.order_nsu.length <= 32);
+    assert.equal(l.order_nsu, P.lerPedido(r.json.pedido, SEG).ordem);
+    assert.equal(l.redirect_url, `https://natal.test/retorno.html?pedido=${encodeURIComponent(r.json.pedido)}`);
+    assert.equal(l.webhook_url, `https://natal.test/api/infinitepay?k=${K}&p=${encodeURIComponent(r.json.pedido)}`);
+    assert.ok(l.items[0].description.length <= 128);
   }
-  assert.equal(P.lerPedido(ip.links[0].order_nsu, SEG).plano.id, "natal-pronto");
+  assert.equal(P.lerPedido(new URL(ip.links[0].webhook_url).searchParams.get("p"), SEG).plano.id, "natal-pronto");
+  // e-mail longo: o order_nsu continua curto
+  const longo = "uma.cliente.com.um.email.bem.comprido.de.verdade@empresa-com-nome-grande.com.br";
+  await chamar(apiPedido, { body: { campanha: "um-ano-de-boas-historias", plano: "natal-completo", email: longo, confirmacao: longo } });
+  assert.ok(ip.links.at(-1).order_nsu.length <= 32); assert.ok(ip.links.at(-1).items[0].description.length <= 128);
 });
 
 test("pedido: e-mails diferentes, coleção em preparação, plano errado e teste sem admin são recusados", async () => {
@@ -76,7 +91,7 @@ test("pedido adulterado não vale", () => {
 
 test("pendente, aprovado, confirmação repetida e reenvio do e-mail", async () => {
   const r = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "cliente@teste.com", confirmacao: "cliente@teste.com" } });
-  const nsu = r.json.pedido, aviso = { order_nsu: nsu, transaction_nsu: "tx-1", invoice_slug: "fat-1", amount: 8990, paid_amount: 8990, capture_method: "pix" };
+  const nsu = r.json.pedido, aviso = { order_nsu: ordemDo(nsu), transaction_nsu: "tx-1", invoice_slug: "fat-1", amount: 8990, paid_amount: 8990, capture_method: "pix" };
   const n0 = emails().length;
   // token do aviso errado
   assert.equal((await webhook("errado", aviso)).status, 401);
@@ -86,7 +101,7 @@ test("pendente, aprovado, confirmação repetida e reenvio do e-mail", async () 
   const volta = await chamar(apiRetorno, { body: { pedido: nsu, transacao: "tx-1", slug: "fat-1" } });
   assert.equal(volta.json.status, "pendente"); assert.ok(!volta.json.token, "voltar ao site sem pagar não libera");
   // aprovado
-  ip.pagos.set(`${nsu}|tx-1|fat-1`, 8990);
+  ip.pagos.set(`${ordemDo(nsu)}|tx-1|fat-1`, 8990);
   const ok1 = await webhook(K, aviso);
   assert.equal(ok1.status, 200); assert.equal(ok1.json.email, "enviado");
   const e1 = emails().at(-1);
@@ -105,18 +120,18 @@ test("pendente, aprovado, confirmação repetida e reenvio do e-mail", async () 
   // reenviar o e-mail: sem nova cobrança, mesmo link
   const n = emails().length, re = await chamar(apiRetorno, { body: { pedido: nsu, transacao: "tx-1", slug: "fat-1", reenviar: true } });
   assert.equal(re.json.email, "enviado"); assert.equal(emails().length, n + 1); assert.ok(emails().at(-1).texto.includes(link1));
-  assert.equal(ip.links.filter(l => l.order_nsu === nsu).length, 1, "nenhum link de pagamento novo");
+  assert.equal(ip.links.filter(l => l.order_nsu === ordemDo(nsu)).length, 1, "nenhum link de pagamento novo");
 });
 
 test("valor menor, outra transação e falha temporária da InfinitePay não liberam", async () => {
   const r = await chamar(apiPedido, { body: { campanha: "seu-toque-nas-festas", plano: "natal-virada", email: "b@teste.com", confirmacao: "b@teste.com" } });
   const nsu = r.json.pedido;
-  ip.pagos.set(`${nsu}|tx-9|fat-9`, 100);   // pago, mas com valor menor que o do plano
-  const menor = await webhook(K, { order_nsu: nsu, transaction_nsu: "tx-9", invoice_slug: "fat-9" });
+  ip.pagos.set(`${ordemDo(nsu)}|tx-9|fat-9`, 100);   // pago, mas com valor menor que o do plano
+  const menor = await webhook(K, { order_nsu: ordemDo(nsu), transaction_nsu: "tx-9", invoice_slug: "fat-9" });
   assert.equal(menor.json.pago, false); assert.equal(menor.json.motivo, "valor-diferente");
   const outra = await chamar(apiRetorno, { body: { pedido: nsu, transacao: "tx-x", slug: "fat-9" } });
   assert.equal(outra.json.status, "pendente");
-  ip.status = 503; const falha = await webhook(K, { order_nsu: nsu, transaction_nsu: "tx-9", invoice_slug: "fat-9" }); ip.status = 200;
+  ip.status = 503; const falha = await webhook(K, { order_nsu: ordemDo(nsu), transaction_nsu: "tx-9", invoice_slug: "fat-9" }); ip.status = 200;
   assert.equal(falha.status, 400, "falha temporária: a InfinitePay tenta de novo");
   assert.equal((await webhook(K, { order_nsu: "qualquer.coisa", transaction_nsu: "1", invoice_slug: "2" })).json.ignorado, "pedido-desconhecido");
 });
@@ -124,8 +139,8 @@ test("valor menor, outra transação e falha temporária da InfinitePay não lib
 test("e-mail não configurado: o aviso pede nova tentativa e a página oferece reenviar", async () => {
   const dir = process.env.EMAIL_SAIDA_DIR; delete process.env.EMAIL_SAIDA_DIR; delete process.env.RESEND_API_KEY;
   const r = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-completo", email: "c@teste.com", confirmacao: "c@teste.com" } });
-  ip.pagos.set(`${r.json.pedido}|tx-c|fat-c`, 13990);
-  const w = await webhook(K, { order_nsu: r.json.pedido, transaction_nsu: "tx-c", invoice_slug: "fat-c" });
+  ip.pagos.set(`${ordemDo(r.json.pedido)}|tx-c|fat-c`, 13990);
+  const w = await webhook(K, { order_nsu: ordemDo(r.json.pedido), transaction_nsu: "tx-c", invoice_slug: "fat-c" });
   assert.equal(w.status, 400); assert.equal(w.json.pago, true); assert.match(w.json.email, /não configurado/);
   const re = await chamar(apiRetorno, { body: { pedido: r.json.pedido, transacao: "tx-c", slug: "fat-c", reenviar: true } });
   assert.equal(re.json.status, "pago"); assert.ok(re.json.token, "o acesso aparece na tela mesmo sem e-mail"); assert.match(re.json.email, /não configurado/);

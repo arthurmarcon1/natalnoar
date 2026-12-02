@@ -675,7 +675,7 @@ function viewRetorno() {
 }
 function montarRetorno() {
   const q = new URLSearchParams((location.hash.split("?")[1]) || ""), guardadoP = (() => { try { return JSON.parse(guardado.get("nna-pedido", "null")); } catch { return null; } })();
-  const dados = { pedido: q.get("order_nsu") || q.get("pedido") || (guardadoP && guardadoP.pedido) || "", transacao: q.get("transaction_nsu") || "", slug: q.get("slug") || "", comprovante: q.get("comprovante") || "" };
+  const dados = { pedido: q.get("pedido") || (/\./.test(q.get("order_nsu") || "") ? q.get("order_nsu") : "") || (guardadoP && guardadoP.pedido) || "", transacao: q.get("transaction_nsu") || "", slug: q.get("slug") || "", comprovante: q.get("comprovante") || "" };
   const ipgEstado = q.get("recusado") ? "recusado" : q.get("espera") ? "espera" : q.get("erro") ? "erro" : "";
   const titulo = $("[data-rt-titulo]"), corpo = $("[data-rt-corpo]"); let tentativas = 0, timer = 0, vivo = true;
   const ajuda = ajudaWhatsApp("Olá! Paguei o Natal no Ar e preciso de ajuda com o acesso.");
