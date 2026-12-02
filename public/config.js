@@ -123,11 +123,11 @@ export const SITE = {
         { id: "memorias-de-dezembro", nome: "Memórias de dezembro", publico: "servico",
           descricao: "Registros e lembranças da época, do ensaio ao presente feito à mão.",
           paraQuem: "Fotógrafas, videomakers, artesãs e quem faz lembranças personalizadas.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "um-ano-de-boas-historias", nome: "Um ano de boas histórias", publico: "servico",
           descricao: "Retrospectiva com clientes, trabalhos e aprendizados do ano.",
           paraQuem: "Qualquer prestador de serviço com portfólio.",
-          status: "em-preparacao", linksPagamento: {} }
+          status: "disponivel", linksPagamento: {} }
       ]
     }
   ]

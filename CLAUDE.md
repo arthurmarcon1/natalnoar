@@ -235,6 +235,7 @@ Ao final, entregue:
 - [x] Identidade POSTAGI publicada (01/12/2026)
 - [x] Site preparado para a Cloudflare (Worker `natalnoar` + `postagi-previa`, `docs/cloudflare.md`) (01/12/2026)
 - [x] Nova página inicial publicada em postagi.com.br: capas em diagonal, "3 planos, a partir de R$ 89,90", comparação com Natal + Virada em destaque, vídeo na identidade POSTAGI (02/12/2026)
+- [x] As 10 coleções à venda, com kit completo (02/12/2026)
 - [ ] Compra de teste de R$ 1,00 no postagi.com.br; depois apagar `AMBIENTE` e `PRECO_TESTE_CENTAVOS` do Worker `natalnoar` para vender pelo preço normal
 
 ### Pendências do Arthur para abrir as vendas
@@ -242,8 +243,8 @@ Ao final, entregue:
 - Antes de abrir as vendas: domínio próprio para o e-mail (pago) e plano da hospedagem (Hobby é só para uso não comercial). Pedir aprovação.
 - Trocar as fotos provisórias de `public/assets/exemplo/` (ilustrações) por fotos reais de produto, mantendo os nomes.
 - Confirmar o contato da gestão mensal (`contatoGestao`, hoje o WhatsApp (55) 9940-8766).
-- Revisar os textos do kit em `private/campanhas/presentes-por-orcamento.js` e `private/campanhas/seu-toque-nas-festas.js` (Reels, Stories, calendários).
-- Reels, Stories, mensagens e calendários das outras 8 coleções (os carrosséis já estão prontos; status `em-preparacao` até lá).
+- Revisar os textos dos 10 kits em `private/campanhas/<id>.js` (Reels, Stories, mensagens e calendários). Os 8 novos (02/12/2026) usam lojas e profissionais de exemplo e preços fictícios nas telas de Stories (o editor deixa a cliente trocar).
+- Trocar as fotos provisórias de `public/assets/exemplo/` também vale para as demonstrações das 8 coleções novas (`public/amostra/<id>.js`).
 
 ## Pagamento com o IPG do Sicredi (26/11/2026)
 - **Provedor ativo:** `PAGAMENTO_PROVEDOR=ipg` + `IPG_STORENAME` + `IPG_SHARED_SECRET` (sem eles, compra pelo WhatsApp). Código em `private/ipg.js`; rotas `api/pedido.js` (devolve o formulário assinado), `api/ipg.js` (aviso servidor a servidor) e `api/ipg-retorno.js` (volta da cliente, redireciona para `#retorno`).
@@ -341,10 +342,13 @@ Ordem: abertura → "Como funciona" (vídeo + 3 passos) → **Escolha seu kit de
 - **Texto sobre foto inteira:** `veu()` mede a foto em células 6 × 4 na faixa do texto; se alguma célula não dá contraste 4,5 com o texto, põe um véu forte na cor do fundo (foto escura ou produto subindo até o título). O degradê dos elementos (`fade`) é elíptico e chega a zero nas bordas (sem aresta de retângulo).
 - **Prévia da página da campanha:** carrossel `previa` do catálogo (telas 2 a 4 = os 3 produtos da demonstração em `public/amostra/`).
 - **Área da cliente:** o editor mostra os carrosséis do nível do plano; ao lado, o Reel e os Stories do tema na mesma posição em `private/campanhas/<id>.js` (temas → nível 1, extras → nível 2, reveillon → nível 3).
-- **À venda:** só Presentes por orçamento e Seu toque nas festas (têm Reels, Stories, mensagens e calendário). As outras 8 têm os 11 carrosséis prontos e testáveis na galeria, mas seguem `em-preparacao` até o resto do kit existir.
+- **À venda (02/12/2026): as 10 coleções**, cada uma com 11 carrosséis, 11 roteiros, 8 sequências de Stories, 3 mensagens, calendários e tutorial. A página inicial abre com o `destaque` de cada público em `config.js` (Presentes por orçamento e Seu toque nas festas); a galeria marca todas como "À venda".
 - **Testes no navegador:** `tests/navegador/estudio.mjs` (cliente: R$ 100 → R$ 150, logo, JPEG com fundo, título longo, cor na coleção inteira, desfazer/restaurar, reabrir, zip igual à prévia, área paga) e `tests/navegador/vitrine.mjs`. Precisam de Playwright fora do projeto e do servidor local com `ACESSO_SECRET` de 32+ caracteres.
 
 ## Kit pago: Reels, Stories e calendários (24/11/2026)
+- **Os 8 kits novos (02/12/2026)** usam peças comuns: `private/campanhas/_comum.js` (adesivos `enquete`/`link`/`caixinha`, `N`, `LINK_WA`, `montarCalendario` que monta 10, 15, 5 e 3 dias a partir da ordem dos carrosséis, e `TUTORIAL_LOJA`/`TUTORIAL_SERVICO`) e `_formato.js` (`rl` para roteiros, `sq` para sequências de Stories, com `prep` = o que separar). Os 2 primeiros continuam escritos à mão.
+- **Demonstração pública de cada coleção:** `public/amostra/<id>.js`. Os `trechos` são cópias exatas do kit (o teste confere); a instrução do "Primeiro dia" é o `preparar` do dia 1. Os testes (`tests/logic.test.mjs` e `tests/navegador/kit.mjs`) percorrem todas as coleções de `private/campanhas/index.js`.
+- **Coleção nova à venda:** kit em `private/campanhas/<id>.js` + registro em `private/campanhas/index.js`, demonstração em `public/amostra/<id>.js` + `public/amostra/index.js`, e `status: "disponivel"` no tema. O servidor só vende o que está nas duas pontas.
 - **Onde está:** `private/campanhas/<id>.js`, um arquivo por coleção à venda. Cada peça aponta para o carrossel do catálogo pelo campo `carrossel` e tem `nivel` (1 = Natal Pronto, 2 = entra no Completo, 3 = Réveillon).
   - `reels` (11): `abertura {filmar, fala}`, `cenas [{filmar, texto}]`, `final {filmar, texto}`, `semAparecer`, `preparar` (o que GRAVAR) e `legenda` (o que COPIAR). Poucos marcadores entre colchetes.
   - `stories` (8 = 5 de Natal + 3 de Réveillon): 3 telas editáveis com composições `st-*` do motor (1080 × 1920). Cada tela tem `nota.foto` (onde entra a foto) e, se houver, `nota.adesivo` (Enquete com pergunta e 2 respostas, Link ou Caixa de perguntas). O adesivo é colocado no Instagram, no espaço livre com a seta.
