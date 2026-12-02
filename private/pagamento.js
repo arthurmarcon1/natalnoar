@@ -86,8 +86,9 @@ export async function criarLink(pedido, { base, segredo }) {
     customer: { email: pedido.email }
   };
   // com a API Key: link de pagamento único, válido por 2 dias, Pix e cartão (o cartão não pode ser desligado),
-  // sem a etapa "Entrega": o kit é digital (options.require_delivery_address, documentação oficial do Checkout Integrado)
-  if (process.env.INFINITEPAY_API_KEY) corpo.options = { single_payment: true, valid_until: new Date(Date.now() + 2 * 86400e3).toISOString().replace(/\.\d+Z$/, "Z"), payment_methods_enabled: ["pix", "credit_card"], require_delivery_address: false };
+  // sem a etapa "Entrega": o kit é digital (options.require_delivery_address, documentação oficial do Checkout Integrado).
+  // INFINITEPAY_PEDIR_ENDERECO=1 (painel da Cloudflare) volta a pedir o endereço, sem mexer no código.
+  if (process.env.INFINITEPAY_API_KEY) corpo.options = { single_payment: true, valid_until: new Date(Date.now() + 2 * 86400e3).toISOString().replace(/\.\d+Z$/, "Z"), payment_methods_enabled: ["pix", "credit_card"], ...(process.env.INFINITEPAY_PEDIR_ENDERECO === "1" ? {} : { require_delivery_address: false }) };
   const r = await fetch(`${API()}/links`, { method: "POST", headers: cabecalhos(), body: JSON.stringify(corpo) });
   const d = await r.json().catch(() => ({}));
   // a documentação não mostra o nome do campo da URL na resposta: aceita os nomes possíveis

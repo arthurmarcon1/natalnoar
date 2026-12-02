@@ -157,5 +157,8 @@ test("checkout da InfinitePay sem a etapa de entrega (kit digital), com a API Ke
     const o = ip.links[ip.links.length - 1].options;
     assert.equal(o.require_delivery_address, false, "não pede endereço");
     assert.equal(o.single_payment, true);
-  } finally { delete process.env.INFINITEPAY_API_KEY; }
+    process.env.INFINITEPAY_PEDIR_ENDERECO = "1";
+    await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "a@b.com", confirmacao: "a@b.com" } });
+    assert.ok(!("require_delivery_address" in ip.links[ip.links.length - 1].options), "INFINITEPAY_PEDIR_ENDERECO=1 volta ao padrão da InfinitePay");
+  } finally { delete process.env.INFINITEPAY_API_KEY; delete process.env.INFINITEPAY_PEDIR_ENDERECO; }
 });
