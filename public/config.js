@@ -91,13 +91,13 @@ export const SITE = {
           status: "disponivel", linksPagamento: {} },
         { id: "favoritos-da-loja", nome: "Favoritos da loja", publico: "loja",
           descricao: "As peças que mais saem e as que a equipe indica, com detalhes e histórias de cada uma.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "natal-de-ultima-hora", nome: "Natal de última hora", publico: "loja",
           descricao: "Prazos reais, presentes prontos para levar e retirada na loja para quem deixou para depois.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "looks-para-a-virada", nome: "Looks para a virada", publico: "loja",
           descricao: "Cores, brilhos e combinações completas para o Réveillon.",
-          status: "em-preparacao", linksPagamento: {} }
+          status: "disponivel", linksPagamento: {} }
       ]
     },
     {
