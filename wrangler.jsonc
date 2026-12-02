@@ -15,6 +15,8 @@
   "observability": { "enabled": true },
   // Mantém as variáveis de texto criadas no painel a cada publicação.
   "keep_vars": true,
+  // Prévias das branches (comando "wrangler preview" do painel): usam a configuração principal.
+  "previews": {},
   // Prévia de teste (compra de R$ 1,00): outro Worker, com os próprios segredos.
   // npx wrangler deploy --env previa  → postagi-previa.<sua-conta>.workers.dev
   "env": {
