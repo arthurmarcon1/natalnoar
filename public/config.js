@@ -78,6 +78,7 @@ export const SITE = {
     {
       id: "loja",
       nome: "Tenho uma loja",
+      destaque: "presentes-por-orcamento", // a campanha que abre a página inicial para este público
       chamada: "Para lojas de roupas, calçados, acessórios, presentes, decoração e muito mais.",
       temas: [
         { id: "presentes-por-orcamento", nome: "Presentes por orçamento", publico: "loja",
@@ -87,27 +88,28 @@ export const SITE = {
           reveillon: ["Cores da virada", "Looks para a virada", "Últimos dias do ano"] },
         { id: "looks-para-celebrar", nome: "Looks para celebrar", publico: "loja",
           descricao: "Looks para confraternização, ceia e encontros de fim de ano, montados com as peças da loja.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "favoritos-da-loja", nome: "Favoritos da loja", publico: "loja",
           descricao: "As peças que mais saem e as que a equipe indica, com detalhes e histórias de cada uma.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "natal-de-ultima-hora", nome: "Natal de última hora", publico: "loja",
           descricao: "Prazos reais, presentes prontos para levar e retirada na loja para quem deixou para depois.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "looks-para-a-virada", nome: "Looks para a virada", publico: "loja",
           descricao: "Cores, brilhos e combinações completas para o Réveillon.",
-          status: "em-preparacao", linksPagamento: {} }
+          status: "disponivel", linksPagamento: {} }
       ]
     },
     {
       id: "servico",
       nome: "Presto um serviço",
+      destaque: "seu-toque-nas-festas",
       chamada: "Para quem vive do próprio trabalho: beleza, fotografia, bem-estar, festas, feitos à mão e muito mais.",
       temas: [
         { id: "por-tras-do-resultado", nome: "Por trás do resultado", publico: "servico",
           descricao: "Bastidores, escolhas do profissional e trabalhos reais, para mostrar o valor do que você faz.",
           paraQuem: "A fotógrafa conta a história de um ensaio; a maquiadora mostra como escolheu os tons; a cabeleireira mostra o antes e depois de um penteado de festa.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "seu-toque-nas-festas", nome: "Seu toque nas festas", publico: "servico",
           descricao: "Como o seu serviço entra nas comemorações de fim de ano: estilos, vale-presente, antes e depois e bastidores.",
           paraQuem: "Maquiadoras, cabeleireiras, designers de sobrancelha, manicures, confeiteiras e decoradoras.",
@@ -117,15 +119,15 @@ export const SITE = {
         { id: "um-tempo-para-cuidar", nome: "Um tempo para cuidar", publico: "servico",
           descricao: "O serviço como pausa e autocuidado no meio do fim de ano corrido.",
           paraQuem: "Esteticistas, massoterapeutas, manicures e terapeutas.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "memorias-de-dezembro", nome: "Memórias de dezembro", publico: "servico",
           descricao: "Registros e lembranças da época, do ensaio ao presente feito à mão.",
           paraQuem: "Fotógrafas, videomakers, artesãs e quem faz lembranças personalizadas.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "um-ano-de-boas-historias", nome: "Um ano de boas histórias", publico: "servico",
           descricao: "Retrospectiva com clientes, trabalhos e aprendizados do ano.",
           paraQuem: "Qualquer prestador de serviço com portfólio.",
-          status: "em-preparacao", linksPagamento: {} }
+          status: "disponivel", linksPagamento: {} }
       ]
     }
   ]

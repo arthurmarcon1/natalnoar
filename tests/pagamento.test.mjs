@@ -53,7 +53,7 @@ test("pedido: preço do servidor nos três planos, link com redirect e webhook",
 
 test("pedido: e-mails diferentes, coleção em preparação, plano errado e teste sem admin são recusados", async () => {
   assert.equal((await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "a@b.com", confirmacao: "c@b.com" } })).status, 400);
-  assert.equal((await chamar(apiPedido, { body: { campanha: "looks-para-celebrar", plano: "natal-pronto", email: "a@b.com", confirmacao: "a@b.com" } })).status, 400);
+  assert.equal((await chamar(apiPedido, { body: { campanha: "colecao-que-nao-existe", plano: "natal-pronto", email: "a@b.com", confirmacao: "a@b.com" } })).status, 400);
   assert.equal((await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "vip", email: "a@b.com", confirmacao: "a@b.com" } })).status, 400);
   assert.equal((await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "sem-arroba", confirmacao: "sem-arroba" } })).status, 400);
   const semAdmin = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "a@b.com", confirmacao: "a@b.com", teste: true } });

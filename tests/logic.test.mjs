@@ -12,6 +12,10 @@ import servico from "../private/campanhas/seu-toque-nas-festas.js";
 import demoServico from "../public/amostra/seu-toque-nas-festas.js";
 import demo from "../public/amostra/presentes-por-orcamento.js";
 import * as L from "../public/js/logic.js";
+import { CAMPANHAS } from "../private/campanhas/index.js";
+import { DEMOS } from "../public/amostra/index.js";
+/* todos os kits à venda, cada um com a sua demonstração pública */
+const KITS = Object.values(CAMPANHAS), PARES = KITS.map(c => [c, DEMOS[c.id]]);
 
 const raiz = new URL("../", import.meta.url);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -40,9 +44,10 @@ test("temas: campos obrigatórios, ids únicos, status e paraQuem", () => {
     if (t.publico === "servico") assert.ok(t.paraQuem && t.paraQuem.length > 10, `${t.id} sem paraQuem`);
     assert.ok(!/agendar/i.test(t.nome), "não usar 'como agendar' como tema");
   }
-  const disponiveis = temas.filter(t => t.status === "disponivel").map(t => t.id);
-  assert.deepEqual(disponiveis, ["presentes-por-orcamento", "seu-toque-nas-festas"], "uma campanha pronta por perfil");
-  assert.equal(temas.filter(t => t.status === "em-preparacao").length, 8);
+  const disponiveis = temas.filter(t => t.status === "disponivel").map(t => t.id).sort();
+  assert.deepEqual(disponiveis, Object.keys(CAMPANHAS).sort(), "à venda = tem kit pago completo");
+  for (const id of disponiveis) assert.ok(DEMOS[id], `${id}: tem demonstração pública`);
+  for (const p of SITE.publicos) assert.equal(L.temasDoPublico(SITE, p.id).find(t => t.id === p.destaque)?.status, "disponivel", `${p.id}: campanha de destaque à venda`);
 });
 
 test("planos: três compras únicas com preço final, totais e o que acrescentam", () => {
@@ -83,7 +88,7 @@ test("compra: nome e preço exatos do plano na revisão e no checkout, nunca \"e
   }
   const tema = L.temaPorId(SITE, "presentes-por-orcamento");
   assert.equal(L.estadoCompra(tema, SITE.planos[1], { ...lancamento, whatsappVendas: "" }).tipo, "revisao", "sem checkout configurado, cai na revisão");
-  assert.equal(L.estadoCompra(L.temaPorId(SITE, "looks-para-celebrar"), SITE.planos[0], lancamento).tipo, "em-preparacao");
+  assert.equal(L.estadoCompra({ ...L.temaPorId(SITE, "looks-para-celebrar"), status: "em-preparacao" }, SITE.planos[0], lancamento).tipo, "em-preparacao");
 });
 
 test("contato da gestão: número, link, vazio", () => {
@@ -98,7 +103,7 @@ test("contato da gestão: número, link, vazio", () => {
 test("kit: 11 roteiros e 8 sequências por coleção, ligados aos carrosséis do catálogo", async () => {
   const { CATALOGO } = await import("../public/catalogo/index.js");
   const { LAYOUTS } = await import("../public/js/estudio.js");
-  for (const c of [campanha, servico]) {
+  for (const c of KITS) {
     const cat = CATALOGO[c.id].carrosseis;
     assert.equal(c.reels.length, 11, c.id); assert.equal(c.stories.length, 8, c.id);
     assert.deepEqual(c.reels.map(r => r.carrossel), cat.map(x => x.id), `${c.id}: um roteiro por carrossel, na mesma ordem`);
@@ -132,7 +137,7 @@ test("kit: 11 roteiros e 8 sequências por coleção, ligados aos carrosséis do
 
 test("planos: 5/8/11 roteiros, 5/5/8 Stories e calendários só com o que o plano libera", async () => {
   const { carrosseisDoNivel } = await import("../public/catalogo/index.js");
-  for (const c of [campanha, servico]) for (const p of SITE.planos) {
+  for (const c of KITS) for (const p of SITE.planos) {
     const lib = L.conteudoDoPlano(c, p), carrs = carrosseisDoNivel(c.id, p.nivel);
     assert.equal(carrs.length, p.carrosseis); assert.equal(lib.reels.length, p.roteiros, `${c.id} ${p.id}: roteiros`); assert.equal(lib.stories.length, p.stories, `${c.id} ${p.id}: Stories`);
     const cals = Object.fromEntries(L.calendariosDoConteudo(lib).map(([k, , d]) => [k, d.length]));
@@ -189,7 +194,7 @@ test("área paga: nenhum texto pago aparece nos arquivos públicos (só os trech
   const { CATALOGO } = await import("../public/catalogo/index.js");
   const doCatalogo = new Set(Object.values(CATALOGO).flatMap(c => c.carrosseis.flatMap(x => x.telas.flatMap(t => Object.values(t.c)))));
   const publico = arquivosPublicos().filter(f => /\.(html|js|json|md|txt)$/.test(f)).map(f => readFileSync(f, "utf8")).join("\n");
-  for (const [c, d] of [[campanha, demo], [servico, demoServico]]) {
+  for (const [c, d] of PARES) {
     const pagos = [
       ...c.reels.flatMap(r => [r.legenda, r.semAparecer, r.preparar, r.final.filmar, ...r.cenas.slice(1).map(x => x.filmar)]),
       ...c.stories.flatMap(st => st.telas.map(t => t.nota.foto)),
@@ -205,7 +210,7 @@ test("área paga: nenhum texto pago aparece nos arquivos públicos (só os trech
 
 test("vitrine: trechos reais tirados do kit, sem o “3 presentes” antigo", async () => {
   const { CATALOGO } = await import("../public/catalogo/index.js");
-  for (const [c, d] of [[campanha, demo], [servico, demoServico]]) {
+  for (const [c, d] of PARES) {
     assert.equal(d.produtos.length, 3);
     for (const p of d.produtos) { assert.ok(p.nome && p.preco && p.paraQuem && p.estilo); assert.ok(existsSync(new URL(`public/${p.foto}`, raiz)), p.foto); }
     assert.ok(existsSync(new URL(`public/${d.capaFoto}`, raiz)));
@@ -228,7 +233,7 @@ test("vitrine: trechos reais tirados do kit, sem o “3 presentes” antigo", as
 
 test("página inicial: carrossel do dia 1 e instrução iguais ao calendário do kit", async () => {
   const { CATALOGO } = await import("../public/catalogo/index.js");
-  for (const [c, d] of [[campanha, demo], [servico, demoServico]]) {
+  for (const [c, d] of PARES) {
     const a = d.abertura, dia1 = c.calendario.dez[0].itens.find(it => it.f === "carrossel");
     assert.equal(a.primeiroDia.carrossel, dia1.ref, `${c.id}: "Seu primeiro dia" mostra o post do dia 1 do calendário real`);
     assert.equal(a.primeiroDia.instrucao, dia1.preparar, `${c.id}: instrução igual ao "Preparar" do kit`);

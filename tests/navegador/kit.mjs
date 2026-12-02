@@ -1,4 +1,4 @@
-// Kit pago no celular (390 × 844): as duas coleções nos três planos.
+// Kit pago no celular (390 × 844): todas as coleções à venda nos três planos.
 // Confere quantidades, TODOS os atalhos do calendário, Reels (gravar × copiar), Stories editáveis
 // (3 PNGs 1080 × 1920 iguais à prévia) e a largura da tela. Precisa do servidor local e de Playwright:
 //   ACESSO_SECRET=<32+ caracteres> ADMIN_TOKEN=b node tests/servidor.mjs 8767
@@ -19,7 +19,10 @@ const pronto = sel => page.waitForFunction(s => document.querySelector(s)?.datas
 const semRolagem = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const liberar = (campanha, plano) => fetch(URL + "api/liberar", { method: "POST", headers: { "x-admin-token": process.env.ADMIN_TOKEN, "content-type": "application/json" }, body: JSON.stringify({ campanha, plano, dias: 3 }) }).then(r => r.json());
 
-for (const camp of ["presentes-por-orcamento", "seu-toque-nas-festas"]) for (const [plano, E] of Object.entries(ESPERADO)) {
+// todas as coleções à venda (ou só as de CAMPS=a,b)
+const { CAMPANHAS } = await import("../../private/campanhas/index.js");
+const CAMPS = (process.env.CAMPS || "").split(",").filter(Boolean).length ? process.env.CAMPS.split(",") : Object.keys(CAMPANHAS);
+for (const camp of CAMPS) for (const [plano, E] of Object.entries(ESPERADO)) {
   const tag = `${camp} · ${plano}`;
   const r = await liberar(camp, plano);
   await page.goto(URL + "#acesso=" + r.link.split("#acesso=")[1]); await page.waitForSelector(".area-abas", { timeout: 15000 }); await w(300);
