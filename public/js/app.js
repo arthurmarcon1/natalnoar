@@ -933,7 +933,8 @@ function render(rolar = true) {
     if (r.tela === "pedido") prepararPagamento();
     document.body.dataset.tela = r.tela;
     /* páginas da coleção Natal no Ar mantêm a identidade natalina; o resto segue a POSTAGI */
-    if (["campanha", "galeria", "editar"].includes(r.tela)) document.body.dataset.colecao = "natal"; else delete document.body.dataset.colecao;
+    if (["campanha", "galeria", "editar"].includes(r.tela)) { document.body.dataset.colecao = "natal"; app.insertAdjacentHTML("afterbegin", `<p class="trilha"><span>POSTAGI</span><span aria-hidden="true">/</span><span class="natal-nome"><span aria-hidden="true">✦</span> Natal no Ar</span></p>`); }
+    else delete document.body.dataset.colecao;
     vidaNosDetalhes();
     if (r.tela === "campanha" && $("#carrossel")) {
       const demo = DEMOS[r.id], cat = CATALOGO[r.id], pv = cat && (cat.carrosseis.find(x => x.id === cat.previa) || cat.carrosseis[0]); let fmts = null;
