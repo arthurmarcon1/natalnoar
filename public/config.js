@@ -78,6 +78,7 @@ export const SITE = {
     {
       id: "loja",
       nome: "Tenho uma loja",
+      destaque: "presentes-por-orcamento", // a campanha que abre a página inicial para este público
       chamada: "Para lojas de roupas, calçados, acessórios, presentes, decoração e muito mais.",
       temas: [
         { id: "presentes-por-orcamento", nome: "Presentes por orçamento", publico: "loja",
@@ -87,7 +88,7 @@ export const SITE = {
           reveillon: ["Cores da virada", "Looks para a virada", "Últimos dias do ano"] },
         { id: "looks-para-celebrar", nome: "Looks para celebrar", publico: "loja",
           descricao: "Looks para confraternização, ceia e encontros de fim de ano, montados com as peças da loja.",
-          status: "em-preparacao", linksPagamento: {} },
+          status: "disponivel", linksPagamento: {} },
         { id: "favoritos-da-loja", nome: "Favoritos da loja", publico: "loja",
           descricao: "As peças que mais saem e as que a equipe indica, com detalhes e histórias de cada uma.",
           status: "em-preparacao", linksPagamento: {} },
@@ -102,6 +103,7 @@ export const SITE = {
     {
       id: "servico",
       nome: "Presto um serviço",
+      destaque: "seu-toque-nas-festas",
       chamada: "Para quem vive do próprio trabalho: beleza, fotografia, bem-estar, festas, feitos à mão e muito mais.",
       temas: [
         { id: "por-tras-do-resultado", nome: "Por trás do resultado", publico: "servico",

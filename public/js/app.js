@@ -33,7 +33,9 @@ let montados = [];
 
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); }
 const planoAtual = () => planoPorId(SITE, estado.plano) || planoPadrao(SITE);
-const campanhaDoPublico = id => temasDoPublico(SITE, id).find(t => t.status === "disponivel") || null;
+/* a campanha que representa o público na página inicial: o "destaque" da configuração (ou a 1ª à venda) */
+const campanhaDoPublico = id => { const ts = temasDoPublico(SITE, id), d = (SITE.publicos.find(p => p.id === id) || {}).destaque;
+  return ts.find(t => t.id === d && t.status === "disponivel") || ts.find(t => t.status === "disponivel") || null; };
 
 /* ---------- compra ---------- */
 function botaoComprar(tema, plano, extra = "") {
@@ -282,7 +284,7 @@ function viewInicio() {
 
   <section class="bloco galeria-home" aria-labelledby="gal-t">
     <div class="wrap"><h2 id="gal-t" class="h2-sec">Todas as campanhas</h2><p class="hint">${nCarr} carrosséis em ${nCamp} campanhas de Natal. Deslize e toque para abrir.</p></div>
-    <div class="gal-faixa">${ids.map(id => { const venda = vendas.some(v => v.id === id), nm = venda ? temaPorId(SITE, id).nome : COLECOES[id].nome;
+    <div class="gal-faixa">${ids.map(id => { const tm = temaPorId(SITE, id), venda = !!tm && tm.status === "disponivel" && !!DEMOS[id], nm = tm ? tm.nome : COLECOES[id].nome;
       return `<a href="${venda ? `#campanha/${id}` : `#galeria/${id}`}" class="gh-capa${venda ? " venda" : ""}"><span class="gh-img"><img data-capa-camp="${id}" alt="Capa: ${esc(nm)}" loading="lazy"></span><span class="gh-nome">${esc(nm)}</span><span class="gh-ir">${venda ? `<span class="gh-selo">À venda</span> ${semQuebra(aPartirMin)} →` : `Ver ${CATALOGO[id].carrosseis.length} modelos →`}</span></a>`; }).join("")}</div>
     <div class="wrap"><a class="btn ghost" href="#galeria">Explorar a galeria</a></div>
   </section>
