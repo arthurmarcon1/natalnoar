@@ -167,116 +167,105 @@ const NOME_K = "nna-nome-teste";
 const segCampanha = seg => campanhaDoPublico(seg) || campanhaDoPublico("loja");
 const ab = seg => DEMOS[segCampanha(seg).id].abertura;
 const carrDoCat = (campId, id) => CATALOGO[campId].carrosseis.find(x => x.id === id);
+/* peças do catálogo (carrossel, estilo, fotos e fontes) prontas para o motor desenhar */
+async function pecasCat(campId, carrId) {
+  const x = carrDoCat(campId, carrId), estilo = estiloOriginal(campId, x);
+  const [imgs] = await Promise.all([Promise.all(x.telas.map(tl => Promise.all((tl.f || []).map(fotoDeArquivo)))), carregarPar(estilo.par)]);
+  return { x, estilo, imgs };
+}
+const desenharPeca = (ctx, p, i, marca, caixas) => desenharEstudio(ctx, p.x.telas[i], p.estilo, { marca, imgs: p.imgs[i], ajustes: p.x.telas[i].aj || [], caixas });
+const nomeDigitado = () => (guardado.get(NOME_K, "", ses || undefined) || "").trim();
+const vendasHome = () => SITE.publicos.map(p => campanhaDoPublico(p.id)).filter(Boolean);
+/* nome da campanha, preço inicial e "Ver campanha", junto da prévia */
+const ofertaHTML = seg => { const t = segCampanha(seg);
+  return `<span class="ab-of-txt"><b>${esc(t.nome)}</b><span>${semQuebra(aPartirMin)}</span></span><a class="btn ab-ver" href="#campanha/${t.id}" data-escolher><span>Ver campanha</span></a>`; };
 function viewInicio() {
-  const seg = estado.publico, a = ab(seg), nome = guardado.get(NOME_K, "", ses || undefined);
-  const vendas = SITE.publicos.map(p => campanhaDoPublico(p.id)).filter(Boolean);
-  const outras = Object.keys(CATALOGO).filter(id => !vendas.some(t => t.id === id));
+  const seg = estado.publico, a = ab(seg), t = segCampanha(seg), nome = guardado.get(NOME_K, "", ses || undefined);
+  const vendas = vendasHome(), ids = [...vendas.map(v => v.id), ...Object.keys(CATALOGO).filter(id => !vendas.some(v => v.id === id))];
   const nCarr = Object.values(CATALOGO).reduce((n, c) => n + c.carrosseis.length, 0), nCamp = Object.keys(CATALOGO).length;
+  const l = linkContato(SITE.contatoGestao, SITE.mensagemGestao);
   return `
   <div class="natal">
-  <section class="ab" data-seg="${seg}">
-    ${[["6%", "14%", "16px"], ["46%", "7%", "11px"], ["93%", "12%", "20px"], ["88%", "78%", "13px"], ["4%", "70%", "12px"], ["52%", "92%", "15px"]].map(([l, t, e]) => `<span class="ab-estrela" aria-hidden="true" style="left:${l};top:${t};--e:${e}">✦</span>`).join("")}
+  <section class="ab" id="campanhas" data-seg="${seg}">
     <div class="wrap ab-in">
       <div class="ab-txt">
         <p class="ab-colecao"><span class="ab-col-n">Coleção 01</span><span class="ab-col-nome"><span aria-hidden="true">✦</span> Natal no Ar</span></p>
         <h1 class="ab-h1"><span class="ab-pre">Fim de ano corrido?</span><span class="ab-big">Seu conteúdo <span class="ab-vp"><em>vem pronto.</em><svg class="ab-volta" aria-hidden="true"><path class="ab-traco"/><circle class="ab-ponto" r="6"/></svg></span></span></h1>
+        <p class="ab-apoio">Campanhas de Natal para o Instagram. Você coloca suas fotos e a sua marca, e publica.</p>
+      </div>
+      <div class="ab-deck">
         <div class="seg" role="radiogroup" aria-label="Seu negócio">
           ${SITE.publicos.map(p => `<button type="button" role="radio" data-seg="${p.id}" aria-checked="${p.id === seg}">${p.id === "loja" ? "Tenho uma loja" : "Presto serviços"}</button>`).join("")}
         </div>
-      </div>
-      <div class="ab-deck">
-        <div class="ab-pilha" id="ab-pilha" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Capas da coleção. Deslize para folhear.">
-          ${[0, 1, 2].map(i => `<figure class="ab-capa" data-i="${i}" data-pos="${i}"><canvas width="1080" height="1350" role="img"></canvas></figure>`).join("")}
+        <div class="ab-pilha" id="ab-pilha" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Capas da campanha. Deslize para folhear.">
+          ${[0, 1, 2].map(i => `<figure class="ab-capa" data-i="${i}" data-pos="${i}"><canvas width="1080" height="1350" role="img"></canvas><svg class="ab-circ" viewBox="0 0 1080 1350" preserveAspectRatio="none" aria-hidden="true"><path/></svg></figure>`).join("")}
         </div>
         <div class="ab-pe">
           <button type="button" class="ab-seta" data-ab-ir="-1" aria-label="Capa anterior">‹</button>
           <span class="ab-pontos" aria-hidden="true">${[0, 1, 2].map(i => `<i data-ab-p="${i}"></i>`).join("")}</span>
           <button type="button" class="ab-seta" data-ab-ir="1" aria-label="Próxima capa">›</button>
         </div>
-      </div>
-      <div class="ab-acoes">
-        <label for="nome-marca">Nome da sua marca</label>
-        <input id="nome-marca" data-nome-marca maxlength="40" autocomplete="organization" placeholder="Opcional" value="${esc(nome)}">
-        <a class="btn grande ab-escolher" href="#campanha/${segCampanha(seg).id}" data-escolher><span>Escolher minha campanha</span></a>
+        <div class="ab-nome">
+          <label for="nome-marca">Como ficaria com o nome da sua marca?</label>
+          <input id="nome-marca" data-nome-marca maxlength="40" autocomplete="organization" enterkeyhint="done" placeholder="${esc(a.marcaVazia)}" value="${esc(nome)}">
+        </div>
+        <div class="ab-oferta" data-oferta>${ofertaHTML(seg)}</div>
       </div>
     </div>
   </section>
-  </div>
 
-  <section class="pg-como" aria-labelledby="como-t">
-    <div class="wrap pg-como-in">
-      <div class="pg-como-txt">
-        <p class="pg-eyebrow">POSTAGI</p>
-        <h2 id="como-t" class="pg-h">Conteúdo pronto para postar, <span>do seu jeito.</span></h2>
-        <p>A cada temporada, uma coleção de campanhas para o Instagram do seu negócio. Você escolhe, coloca suas fotos e publica.</p>
-      </div>
-      <ol class="pg-passos">
-        <li><span class="pg-n">01</span><b>Escolha a campanha</b><span>Para loja ou para quem presta serviço.</span></li>
-        <li><span class="pg-n">02</span><b>Coloque suas fotos</b><span>Troque textos, preços e a sua marca no celular.</span></li>
-        <li><span class="pg-n">03</span><b>Baixe e publique</b><span>Com legenda, roteiro e calendário do dia.</span></li>
+  <section class="wrap demo-sec" id="como-editar" aria-labelledby="video-t">
+    <div class="dm-cab">
+      <p class="pg-eyebrow">Como funciona</p>
+      <h2 id="video-t" class="pg-h">Troque a foto, o nome e o preço. <span>Publique.</span></h2>
+    </div>
+    ${videoHTML()}
+    <div class="dm-corpo">
+      <ol class="dm-passos">
+        <li><span class="pg-n">01</span><span><b>Escolha a campanha</b> da sua loja ou do seu serviço.</span></li>
+        <li><span class="pg-n">02</span><span><b>Coloque suas fotos</b>, os preços e a sua marca, direto no celular.</span></li>
+        <li><span class="pg-n">03</span><span><b>Baixe e publique</b> com a legenda, o roteiro e o calendário do dia.</span></li>
       </ol>
+      <a class="btn grande" href="#editar/${t.id}/${a.carrossel}" data-testar><span>Testar com minha foto</span></a>
     </div>
-  </section>
-
-  <div class="natal">
-  <p class="wrap natal-divisor" aria-hidden="true"><span><span class="ouro">✦</span> Natal no Ar <small>Coleção 01</small></span></p>
-  <section class="wrap bloco ab-video" id="como-editar" aria-labelledby="video-t">${videoHTML(seg)}</section>
-
-  <section class="wrap dia1" id="dia1" aria-labelledby="dia1-t">${dia1HTML(seg)}</section>
-
-  <section class="wrap bloco" id="campanhas" aria-labelledby="camp-t">
-    <h2 id="camp-t" class="h2-sec">Campanhas à venda</h2>
-    <div class="vendas">${vendas.map(t => { const d = DEMOS[t.id]; return `<a class="venda" href="#campanha/${t.id}">
-      <span class="venda-capa"><img data-capa-camp="${t.id}" alt="Capa da campanha ${esc(t.nome)}"></span>
-      <span class="venda-txt"><small>${esc(d.abertura.publico)}</small><b>${esc(t.nome)}</b><span class="venda-preco">${aPartir}</span><span class="venda-ir">Ver campanha →</span></span></a>`; }).join("")}</div>
   </section>
 
   <section class="bloco galeria-home" aria-labelledby="gal-t">
-    <div class="wrap"><h2 id="gal-t" class="h2-sec">Explorar a galeria</h2><p class="hint">${nCarr} carrosséis em ${nCamp} campanhas de Natal. Toque para abrir e testar.</p></div>
-    <div class="gal-faixa">${outras.map(id => `<a href="#galeria/${id}" class="gh-capa"><img data-capa-camp="${id}" alt="${esc(COLECOES[id].nome)}" loading="lazy"><span>${esc(COLECOES[id].nome)}</span><span class="gh-ir">Ver ${CATALOGO[id].carrosseis.length} modelos →</span></a>`).join("")}</div>
+    <div class="wrap"><h2 id="gal-t" class="h2-sec">Todas as campanhas</h2><p class="hint">${nCarr} carrosséis em ${nCamp} campanhas de Natal. Deslize e toque para abrir.</p></div>
+    <div class="gal-faixa">${ids.map(id => { const venda = vendas.some(v => v.id === id), nm = venda ? temaPorId(SITE, id).nome : COLECOES[id].nome;
+      return `<a href="${venda ? `#campanha/${id}` : `#galeria/${id}`}" class="gh-capa${venda ? " venda" : ""}"><span class="gh-img"><img data-capa-camp="${id}" alt="Capa: ${esc(nm)}" loading="lazy"></span><span class="gh-nome">${esc(nm)}</span><span class="gh-ir">${venda ? `<span class="gh-selo">À venda</span> ${semQuebra(aPartirMin)} →` : `Ver ${CATALOGO[id].carrosseis.length} modelos →`}</span></a>`; }).join("")}</div>
     <div class="wrap"><a class="btn ghost" href="#galeria">Explorar a galeria</a></div>
   </section>
   </div>
 
-  <section class="wrap bloco pg-colecoes" id="colecoes" aria-labelledby="col-t">
-    <div class="pg-cab"><p class="pg-eyebrow">Coleções POSTAGI</p><h2 id="col-t" class="pg-h">Uma coleção para cada temporada.</h2></div>
-    <div class="pg-col-grade">
-      ${(SITE.colecoes || []).map(c => c.status === "atual" ? `<a class="pg-col atual${c.id === "natal-no-ar" ? " natal" : ""}" href="${esc(c.link)}">
-        <span class="pg-col-capas" aria-hidden="true">${vendas.slice(0, 2).map(t => `<img data-capa-camp="${t.id}" alt="">`).join("")}</span>
-        <span class="pg-col-txt">
-          <span class="pg-col-n">Coleção ${esc(c.numero)} · <b>Disponível agora</b></span>
-          <span class="pg-col-nome">${c.id === "natal-no-ar" ? `<span class="pg-col-estrela" aria-hidden="true">✦</span> ` : ""}${esc(c.nome)}</span>
-          <span class="pg-col-res">${esc(c.resumo)}</span>
-          <span class="pg-col-dados">${esc(c.temporada)} · ${nCamp} campanhas · ${nCarr} carrosséis</span>
-          <span class="pg-col-ir">Ver a coleção <span aria-hidden="true">↗</span></span>
-        </span></a>`
-      : `<div class="pg-col em-breve"><span class="pg-col-txt"><span class="pg-col-n">Coleção ${esc(c.numero)}</span><span class="pg-col-nome">${esc(c.nome)}</span><span class="pg-col-res">${esc(c.resumo || "Em preparação.")}</span></span></div>`).join("")}
-      ${(SITE.colecoes || []).some(c => c.status !== "atual") ? "" : `<div class="pg-col em-breve" aria-label="Próximas coleções"><span class="pg-col-txt"><span class="pg-col-n">Coleção ${String((SITE.colecoes || []).length + 1).padStart(2, "0")}</span><span class="pg-col-nome">Próxima temporada</span><span class="pg-col-res">Novas coleções entram aqui ao longo do ano.</span></span><img class="pg-col-a" src="assets/marca/postagi-a.png" width="240" height="240" alt=""></div>`}
+  <section class="wrap pg-colecoes" id="colecoes" aria-labelledby="col-t">
+    <h2 id="col-t" class="pg-eyebrow">Coleções POSTAGI</h2>
+    <div class="col-faixa">
+      ${(SITE.colecoes || []).map(c => c.status === "atual"
+        ? `<a class="col-item atual" href="${esc(c.link)}"><span class="col-n">${esc(c.numero)}</span><span class="col-nome">${c.id === "natal-no-ar" ? `<span aria-hidden="true">✦</span> ` : ""}${esc(c.nome)}</span><span class="col-info">Disponível agora · ${nCamp} campanhas</span></a>`
+        : `<div class="col-item"><span class="col-n">${esc(c.numero)}</span><span class="col-nome">${esc(c.nome)}</span><span class="col-info">${esc(c.resumo || "Em preparação")}</span></div>`).join("")}
+      ${(SITE.colecoes || []).some(c => c.status !== "atual") ? "" : `<div class="col-item proxima"><span class="col-n">${String((SITE.colecoes || []).length + 1).padStart(2, "0")}</span><span class="col-nome">Próxima temporada</span><span class="col-info">Novas campanhas a caminho</span></div>`}
     </div>
   </section>
 
   <section class="wrap gestao-sec" id="gestao" aria-labelledby="gestao-t">
-    <div><p class="pg-eyebrow">POSTAGI para o ano todo</p><h2 id="gestao-t" class="pg-h">Gestão mensal de conteúdo</h2><p>Quer alguém cuidando do seu Instagram o ano todo? Proposta personalizada.</p></div>
-    ${(() => { const l = linkContato(SITE.contatoGestao, SITE.mensagemGestao);
-      return l ? `<a class="btn claro" href="${esc(l)}" target="_blank" rel="noopener" id="btn-gestao">Conversar sobre gestão mensal <span aria-hidden="true">↗</span></a>`
-               : `<p class="aviso" id="btn-gestao">O contato para a gestão mensal ainda não foi configurado.</p>`; })()}
+    <h2 id="gestao-t" class="gs-t">Gestão mensal de conteúdo</h2>
+    <p>Quer alguém cuidando do seu Instagram o ano todo? Me conte sobre o seu negócio e eu preparo uma proposta.</p>
+    ${l ? `<a class="gs-link" href="${esc(l)}" target="_blank" rel="noopener" id="btn-gestao">Conversar sobre gestão mensal <span aria-hidden="true">↗</span></a>`
+        : `<p class="aviso" id="btn-gestao">O contato para a gestão mensal ainda não foi configurado.</p>`}
   </section>`;
 }
-/* "Veja como editar sua campanha": vídeo do editor (config videoTutorial) ou, até ele existir, uma prévia do editor */
-function videoHTML(seg) {
-  const t = segCampanha(seg), carr = ab(seg).carrossel, v = SITE.videoTutorial || {};
-  const tela = v.src
-    ? `<div class="abv-tela tem-video"><video data-video ${v.poster ? `poster="${esc(v.poster)}"` : ""} preload="auto" autoplay muted loop playsinline disablepictureinpicture aria-label="Vídeo: como editar sua campanha"><source src="${esc(v.src)}" type="video/mp4">${v.webm ? `<source src="${esc(v.webm)}" type="video/webm">` : ""}</video><button type="button" class="abv-play" data-play aria-label="Tocar o vídeo" hidden>▶</button></div>`
-    : `<div class="abv-tela"><div class="abv-mock" aria-hidden="true">
-        <div class="abv-abas"><span class="on">Textos</span><span>Fotos</span><span>Estilo</span><span>Marca</span></div>
-        <canvas width="1080" height="1350" data-abv-arte></canvas>
-        <div class="abv-campo"><small>Produto 1</small><b data-abv-campo>Clutch Noite</b></div>
-      </div><p class="abv-aviso">O vídeo com narração vai aparecer aqui</p></div>`;
-  return `<div class="abv-txt"><h2 id="video-t" class="h2-sec">Veja como editar sua campanha</h2><p>Troque a foto, o nome e o preço direto no celular. Baixe e publique.</p>
-    <a class="btn grande" href="#editar/${t.id}/${carr}" data-testar>Testar o editor</a></div>${tela}`;
+/* vídeo do editor (config videoTutorial): capa parada; o botão toca do início, com os controles do aparelho */
+function videoHTML() {
+  const v = SITE.videoTutorial || {}; if (!v.src) return "";
+  return `<div class="dm-tela">
+    <video data-video ${v.poster ? `poster="${esc(v.poster)}"` : ""} preload="none" playsinline disablepictureinpicture controlslist="nodownload noplaybackrate" aria-label="Vídeo de ${v.duracao || 42} segundos: como trocar a foto no editor"><source src="${esc(v.src)}" type="video/mp4">${v.webm ? `<source src="${esc(v.webm)}" type="video/webm">` : ""}</video>
+    <button type="button" class="dm-play" data-play><span class="dm-play-ic" aria-hidden="true"></span><span>Ver como trocar minha foto · ${v.duracao || 42} s</span></button>
+  </div>`;
 }
-function dia1HTML(seg) {
-  const t = segCampanha(seg), d = DEMOS[t.id].abertura.primeiroDia, x = carrDoCat(t.id, d.carrossel);
+/* "Seu primeiro dia de campanha" (página da campanha) */
+function dia1HTML(campId) {
+  const d = DEMOS[campId].abertura.primeiroDia, x = carrDoCat(campId, d.carrossel);
   return `<div class="dia1-card">
     <canvas class="dia1-arte" width="1080" height="1350" data-dia1-arte role="img" aria-label="Capa do carrossel ${esc(x.nome)}"></canvas>
     <div class="dia1-txt">
@@ -285,51 +274,65 @@ function dia1HTML(seg) {
       <h3>${esc(x.nome)}</h3>
       <p>${esc(d.instrucao)}</p>
     </div>
-    <div class="dia1-acao"><a class="btn grande" href="#campanha/${t.id}" data-voltar-planos data-quero="${t.id}"><span>Quero essa campanha · ${semQuebra(aPartirMin)}</span></a></div></div>`;
+    <div class="dia1-acao"><button type="button" class="btn grande" data-ir-planos><span>Quero essa campanha · ${semQuebra(aPartirMin)}</span></button></div></div>`;
+}
+async function desenharDia1(campId) {
+  const cv = document.querySelector("[data-dia1-arte]"), d = DEMOS[campId] && DEMOS[campId].abertura.primeiroDia; if (!cv || !d) return;
+  const [p] = await Promise.all([pecasCat(campId, d.carrossel), carregarFontes()]);
+  if (cv.isConnected) desenharPeca(cv.getContext("2d"), p, 0, nomeDigitado() || marcaExemplo(campId, p.x));
 }
 function montarCapasCampanhas() {
   document.querySelectorAll("[data-capa-camp]").forEach(img => capaCat(img.dataset.capaCamp, null, 540).then(u => { img.src = u; }));
 }
-/* abertura: a volta à mão em "vem pronto.", o leque de 3 capas da coleção, o nome da marca nas capas */
+/* abertura: o sublinhado de "vem pronto.", as 3 capas da campanha, o nome da marca nas capas */
 function montarAbertura() {
   const raiz = $(".ab"); if (!raiz) return null;
   const pilha = $("#ab-pilha"), cartoes = [...pilha.querySelectorAll(".ab-capa")], input = $("[data-nome-marca]");
-  let seg = estado.publico, dados = null, versao = 0, ordem = [0, 1, 2], raf = 0, vivo = true;
+  let seg = estado.publico, dados = null, versao = 0, ordem = [0, 1, 2], vivo = true, espera = 0, ultimo = input.value.trim();
   const ac = new AbortController();
   const marcaAgora = () => (input.value || "").trim() || ab(seg).marcaVazia;
-  async function pecas(campId, carrId) {
-    const x = carrDoCat(campId, carrId), estilo = estiloOriginal(campId, x);
-    const [imgs] = await Promise.all([Promise.all(x.telas.map(tl => Promise.all((tl.f || []).map(fotoDeArquivo)))), carregarPar(estilo.par)]);
-    return { x, estilo, imgs };
-  }
   async function carregar(s) {
     const t = segCampanha(s), a = ab(s);
-    const [capas, dia1] = await Promise.all([Promise.all(a.capas.map(id => pecas(t.id, id))), pecas(t.id, a.primeiroDia.carrossel), carregarFontes()]);
-    return { t, a, capas, dia1 };
+    const [capas] = await Promise.all([Promise.all(a.capas.map(id => pecasCat(t.id, id))), carregarFontes()]);
+    return { t, a, capas };
   }
-  const desenhar = (ctx, p, i, marca) => desenharEstudio(ctx, p.x.telas[i], p.estilo, { marca, imgs: p.imgs[i], ajustes: p.x.telas[i].aj || [] });
   function pintar() {
-    raf = 0; if (!dados || !vivo) return;
+    if (!dados || !vivo) return;
     const marca = marcaAgora();
-    cartoes.forEach((c, i) => { desenhar(c.querySelector("canvas").getContext("2d"), dados.capas[i], 0, marca); c.querySelector("canvas").setAttribute("aria-label", `Capa: ${dados.capas[i].x.nome}`); });
-    const d1 = $("[data-dia1-arte]"); if (d1) desenhar(d1.getContext("2d"), dados.dia1, 0, marca);
-    const mv = $("[data-abv-arte]"); if (mv) desenhar(mv.getContext("2d"), dados.capas[0], 1, marca);
-    const cv = $("[data-abv-campo]"); if (cv) { const c = dados.capas[0].x.telas[1].c; cv.textContent = c.nome1 || c.nome || c.estilo?.replace(/\*/g, "") || ""; }
+    cartoes.forEach((c, i) => { const cx = []; desenharPeca(c.querySelector("canvas").getContext("2d"), dados.capas[i], 0, marca, cx);
+      c.caixaMarca = cx.find(b => b.campo === "marca") || null; c.querySelector("canvas").setAttribute("aria-label", `Capa: ${dados.capas[i].x.nome}`); });
     raiz.dataset.marca = marca; raiz.dataset.carrossel = dados.capas[ordem[0]].x.id; raiz.dataset.pronto = "1";
   }
-  const agendar = () => { if (!raf) raf = requestAnimationFrame(pintar); };
-  // leque: pos 0 na frente (inteira), 1 e 2 atrás, abertas para os lados
+  /* o traço coral circula a assinatura da capa da frente, uma vez */
+  const limparCirculo = () => cartoes.forEach(c => { const sv = c.querySelector(".ab-circ"); sv.getAnimations({ subtree: true }).forEach(an => an.cancel()); sv.classList.remove("on"); });
+  function circular() {
+    limparCirculo();
+    const c = cartoes[ordem[0]], b = c.caixaMarca; if (!b) return;
+    const sv = c.querySelector(".ab-circ"), path = sv.querySelector("path");
+    const esq = b.alinhar === "center" ? b.x + (b.maxW - b.w) / 2 : b.alinhar === "right" ? b.x + b.maxW - b.w : b.x, cx = esq + b.w / 2, cy = b.y + b.h / 2, rx = b.w / 2 + 46, ry = b.h / 2 + 30, a0 = Math.PI * 1.08, volta = Math.PI * 2 * 1.08, pts = [];
+    for (let k = 0; k <= 72; k++) { const f = k / 72, an = a0 + volta * f, w = 1 + .025 * Math.sin(3 * an + .5);
+      pts.push([cx + rx * w * Math.cos(an) * (1 + .03 * f), cy + ry * w * Math.sin(an) - 10 * f]); }
+    path.setAttribute("d", "M" + pts.map(q => q.map(v => v.toFixed(1)).join(" ")).join(" L"));
+    const L = path.getTotalLength(); path.style.strokeDasharray = `${L}`;
+    sv.classList.add("on"); raiz.dataset.circulo = (+raiz.dataset.circulo || 0) + 1;
+    if (calmo()) { path.style.strokeDashoffset = "0"; setTimeout(() => sv.classList.remove("on"), 2200); return; }
+    path.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 750, easing: "cubic-bezier(.5,0,.25,1)", fill: "both" });
+    sv.animate([{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800, fill: "forwards" }).finished.then(() => sv.classList.remove("on")).catch(() => {});
+  }
+  /* o nome entra na arte quando a pessoa termina de digitar (pausa, Enter ou sair do campo) */
+  function confirmarNome() {
+    clearTimeout(espera); const v = input.value.trim(); if (v === ultimo) return; ultimo = v;
+    pintar(); if (v) circular(); else limparCirculo();
+  }
   const aplicar = () => { ordem.forEach((c, pos) => { cartoes[c].dataset.pos = pos; });
     raiz.querySelectorAll("[data-ab-p]").forEach((p, k) => p.classList.toggle("on", k === ordem[0]));
     if (dados) raiz.dataset.carrossel = dados.capas[ordem[0]].x.id; };
-  const girar = d => { ordem = d > 0 ? [ordem[1], ordem[2], ordem[0]] : [ordem[2], ordem[0], ordem[1]]; aplicar(); };
+  const girar = d => { limparCirculo(); ordem = d > 0 ? [ordem[1], ordem[2], ordem[0]] : [ordem[2], ordem[0], ordem[1]]; aplicar(); };
   const ir = i => { let n = 0; while (ordem[0] !== i && n++ < 3) girar(1); };
   // folhear com o dedo (ou o mouse): a capa da frente acompanha
-  let x0 = null, dx = 0, frente = null;
-  pilha.addEventListener("pointerdown", e => { frente = cartoes[ordem[0]]; x0 = e.clientX; dx = 0; frente.classList.add("arrasta"); pilha.setPointerCapture(e.pointerId); });
-  pilha.addEventListener("pointermove", e => { if (x0 == null) return; dx = e.clientX - x0; frente.style.transform = `translateX(${dx}px) rotate(${dx / 24}deg)`; });
-  let alvo = null;
-  pilha.addEventListener("pointerdown", e => { alvo = e.target.closest(".ab-capa"); }, { capture: true });
+  let x0 = null, dx = 0, frente = null, alvo = null;
+  pilha.addEventListener("pointerdown", e => { alvo = e.target.closest(".ab-capa"); frente = cartoes[ordem[0]]; x0 = e.clientX; dx = 0; frente.classList.add("arrasta"); pilha.setPointerCapture(e.pointerId); });
+  pilha.addEventListener("pointermove", e => { if (x0 == null) return; dx = e.clientX - x0; frente.style.transform = `translateX(${dx}px)`; });
   const soltar = () => { if (x0 == null) return; frente.classList.remove("arrasta"); frente.style.transform = "";
     if (Math.abs(dx) > 45) girar(dx < 0 ? 1 : -1);
     else if (alvo && alvo.dataset.pos !== "0") ir(+alvo.dataset.i); // tocar numa capa de trás traz ela para a frente
@@ -337,46 +340,45 @@ function montarAbertura() {
   pilha.addEventListener("pointerup", soltar); pilha.addEventListener("pointercancel", soltar);
   pilha.addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); girar(1); } if (e.key === "ArrowLeft") { e.preventDefault(); girar(-1); } });
   raiz.addEventListener("click", e => { const b = e.target.closest("[data-ab-ir]"); if (b) girar(+b.dataset.abIr); });
-  input.addEventListener("input", () => { if (ses) guardado.set(NOME_K, input.value, ses); agendar(); });
-  // entrada das capas: chegam pela lateral e se abrem em leque
-  const entrar = (lado = 1) => { if (calmo()) return Promise.resolve();
-    return Promise.all(cartoes.map((c, k) => c.animate([{ transform: `translateX(${lado * 115}%) rotate(${lado * 10}deg)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: getComputedStyle(c).transform, opacity: 1 }],
-      { duration: 620, delay: (2 - +c.dataset.pos) * 70, easing: "cubic-bezier(.2,.8,.25,1)", fill: "backwards" }).finished.catch(() => {}))); };
-  const sair = (lado = -1) => calmo() ? Promise.resolve() : Promise.all(cartoes.map((c, k) => c.animate([{ opacity: 1 }, { transform: `translateX(${lado * 115}%) rotate(${lado * 10}deg)`, opacity: 0 }],
-      { duration: 240, delay: +c.dataset.pos * 40, easing: "ease-in", fill: "forwards" }).finished.catch(() => {})));
+  input.addEventListener("input", () => { if (ses) guardado.set(NOME_K, input.value, ses); clearTimeout(espera); espera = setTimeout(confirmarNome, 700); });
+  input.addEventListener("change", confirmarNome);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); confirmarNome(); input.blur(); } });
+  // troca de segmento: as capas deslizam para o lado e as novas chegam pelo outro
+  const mover = (de, para, dur, atraso) => calmo() ? Promise.resolve() : Promise.all(cartoes.map(c => { const fim = getComputedStyle(c).transform, base = fim === "none" ? "" : fim;
+    return c.animate(de ? [{ transform: `translateX(${de}%) ${base}`, opacity: 0 }, { transform: base || "none", opacity: 1 }] : [{ transform: base || "none", opacity: 1 }, { transform: `translateX(${para}%) ${base}`, opacity: 0 }],
+      { duration: dur, delay: atraso(+c.dataset.pos), easing: de ? "cubic-bezier(.2,.8,.25,1)" : "cubic-bezier(.5,0,.75,0)", fill: de ? "backwards" : "forwards" }).finished.catch(() => {}); }));
   async function trocar(novo) {
     if (novo === seg) return;
     const lado = SITE.publicos.findIndex(p => p.id === novo) > SITE.publicos.findIndex(p => p.id === seg) ? -1 : 1;
-    seg = novo; estado.publico = novo; guardado.set("nna-publico", novo);
+    seg = novo; estado.publico = novo; guardado.set("nna-publico", novo); limparCirculo();
     raiz.dataset.seg = novo; raiz.querySelectorAll(".seg [data-seg]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.seg === novo)));
-    const t = segCampanha(novo); $("[data-escolher]").setAttribute("href", `#campanha/${t.id}`);
+    const t = segCampanha(novo), a = ab(novo);
+    $("[data-oferta]").innerHTML = ofertaHTML(novo); input.placeholder = a.marcaVazia;
+    const ts = $("[data-testar]"); if (ts) ts.setAttribute("href", `#editar/${t.id}/${a.carrossel}`);
     const v = ++versao, prox = carregar(novo);
-    await sair(lado);
+    await mover(0, lado * 70, 260, p => p * 40);
     const d = await prox; if (v !== versao) return;
-    dados = d; ordem = [0, 1, 2]; aplicar(); cartoes.forEach(c => c.getAnimations().forEach(a => a.cancel()));
-    $("#como-editar").innerHTML = videoHTML(novo); $("#dia1").innerHTML = dia1HTML(novo); pintar();
-    await entrar(-lado);
+    dados = d; ordem = [0, 1, 2]; aplicar(); cartoes.forEach(c => c.getAnimations().forEach(an => an.cancel())); pintar();
+    await mover(-lado * 70, 0, 520, p => (2 - p) * 60);
   }
   raiz.addEventListener("click", e => { const b = e.target.closest(".seg [data-seg]"); if (b) trocar(b.dataset.seg); });
   raiz.addEventListener("keydown", e => { const b = e.target.closest(".seg [data-seg]"); if (!b || !/Arrow(Left|Right|Up|Down)/.test(e.key)) return; e.preventDefault();
     const ids = SITE.publicos.map(p => p.id), n = ids[(ids.indexOf(seg) + 1) % ids.length]; trocar(n); raiz.querySelector(`.seg [data-seg="${n}"]`).focus(); });
-  // a volta à mão ao redor de "vem pronto." (uma vez; com movimento reduzido, já aparece pronta)
   const volta = montarVolta(raiz.querySelector(".ab-vp"), ac.signal);
-  (async () => { const v = ++versao; const d = await carregar(seg); if (v !== versao) return; dados = d; aplicar(); pintar(); entrar(1); })();
-  // vídeo: toca sozinho (sem som, em loop) quando aparece na tela; tocar no vídeo pausa e continua
-  const vio = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
-    const vd = e.target; if (vd.dataset.pausado) return;
-    if (e.isIntersecting) Promise.resolve(vd.play()).catch(() => { const b = vd.parentElement.querySelector("[data-play]"); if (b) b.hidden = false; }); else vd.pause();
-  }), { threshold: .35 }) : null;
-  const ligarVideo = () => { const vd = raiz.querySelector("#como-editar video"); if (!vd || vd.dataset.ligado) return; vd.dataset.ligado = "1"; vd.muted = true;
-    if (vio) vio.observe(vd); else Promise.resolve(vd.play()).catch(() => {}); };
-  ligarVideo(); new MutationObserver(ligarVideo).observe(raiz.querySelector("#como-editar") || raiz, { childList: true });
-  ac.signal.addEventListener("abort", () => vio && vio.disconnect());
-  document.addEventListener("click", e => { const vd = e.target.closest("#como-editar .tem-video") && e.target.closest(".tem-video").querySelector("video"); if (!vd) return;
-    const b = vd.parentElement.querySelector("[data-play]");
-    if (vd.paused) { delete vd.dataset.pausado; b.hidden = true; Promise.resolve(vd.play()).catch(() => { b.hidden = false; toast("Não foi possível tocar o vídeo neste navegador."); }); }
-    else { vd.pause(); vd.dataset.pausado = "1"; b.hidden = false; } }, { signal: ac.signal });
-  return { destruir: () => { vivo = false; ac.abort(); volta.parar(); } };
+  (async () => { const v = ++versao; const d = await carregar(seg); if (v !== versao) return; dados = d; aplicar(); pintar(); mover(-70, 0, 620, p => (2 - p) * 70); })();
+  const video = montarVideo(ac.signal);
+  return { destruir: () => { vivo = false; clearTimeout(espera); ac.abort(); volta.parar(); video && video.pause(); } };
+}
+/* vídeo: parado na capa; o botão toca do início, com som e os controles do aparelho (pausa, avanço, volume) */
+function montarVideo(sinal) {
+  const vd = $("#como-editar video"), bt = $("#como-editar [data-play]"); if (!vd || !bt) return null;
+  bt.addEventListener("click", () => {
+    vd.controls = true; vd.muted = false; bt.hidden = true; vd.closest(".dm-tela").classList.add("tocando");
+    try { vd.currentTime = 0; } catch {}
+    Promise.resolve(vd.play()).catch(() => { bt.hidden = false; toast("Não foi possível tocar o vídeo neste navegador."); });
+  }, { signal: sinal });
+  vd.addEventListener("ended", () => { bt.hidden = false; vd.controls = false; vd.closest(".dm-tela").classList.remove("tocando"); vd.load(); }, { signal: sinal });
+  return vd;
 }
 /* desenha um laço à mão por fora da palavra, com um ponto cereja na ponta do traço */
 function montarVolta(caixa, sinal) {
@@ -427,6 +429,7 @@ function viewCampanha(id) {
     ${CATALOGO[tema.id] ? `<p class="ver-galeria"><a href="#galeria/${tema.id}">Ver os ${CATALOGO[tema.id].carrosseis.length} carrosséis desta campanha →</a></p>` : ""}
     <div class="acoes"><button type="button" class="btn grande" data-ir-planos><span>Ver planos · ${semQuebra(aPartirMin)}</span></button><a class="btn grande ghost" href="#editar/${tema.id}/${CATALOGO[tema.id] ? CATALOGO[tema.id].previa : ""}">Testar com a minha foto</a></div>
   </section>
+  ${demo.abertura && demo.abertura.primeiroDia ? `<section class="wrap dia1" id="dia1" aria-labelledby="dia1-t">${dia1HTML(tema.id)}</section>` : ""}
   ${fita()}
   ${secaoPlanos(tema)}
   <section class="wrap bloco" id="kit-sec">${verTudo(demo, planoAtual(), { trechos: true, tema })}${conviteGestao()}</section>`;
@@ -834,6 +837,7 @@ function render(rolar = true) {
       montados.push(car, fmts);
       preencherCapas(temaPorId(SITE, r.id));
       desenharTrechoStory(r.id);
+      desenharDia1(r.id);
     }
     if (r.tela === "editar" && $("#estudio")) {
       const box = $("#estudio");

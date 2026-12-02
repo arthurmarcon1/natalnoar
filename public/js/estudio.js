@@ -197,7 +197,7 @@ function texto(ctx, s, o, txt, { x, y, maxW, linhas = 2, tam, fam = "t", peso, c
     ctx.save(); ctx.strokeStyle = realce || cor; ctx.lineWidth = Math.max(3, size * 0.035); ctx.lineCap = "round";
     ctx.beginPath(); ctx.ellipse(cxe, cye, rx, ry, -0.06, Math.PI * 0.92, Math.PI * 2.78); ctx.stroke(); ctx.restore();
   }
-  if (o.caixas) o.caixas.push({ campo, txt, x, y: y0, w: Math.min(maxW, Math.max(...r.ls.map(l => l.w))), h: alt, maxW, size, linhas: n, cortou });
+  if (o.caixas) o.caixas.push({ campo, txt, x, y: y0, w: Math.min(maxW, Math.max(...r.ls.map(l => l.w))), h: alt, maxW, size, linhas: n, cortou, alinhar });
   return alt;
 }
 const rotulo = (ctx, s, o, txt, opts) => texto(ctx, s, o, txt, { fam: "x", peso: 700, caixaAlta: true, espaco: 4, linhas: 1, ...opts });
