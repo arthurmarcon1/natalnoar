@@ -70,16 +70,17 @@ export function montarEstudio(raiz, op) {
   const N = lista[0].telas.length, H = alturaDoLayout(lista[0].telas[0].l), qtd = N === 4 ? "4" : String(N);
   let carr = lista.find(x => x.id === op.carrossel) || lista[0];
   const proj = lerProjeto(modo, camp.id);
-  let telas = [], ativa = 0, aba = "textos", rascunho = {}, historico = [], logo = null, versao = 0, conviteFoto = false;
+  let telas = [], ativa = 0, aba = "textos", rascunho = {}, historico = [], logo = null, versao = 0, conviteFoto = false, iniciou = false;
   const share = podeCompartilhar();
 
   raiz.innerHTML = `
   <div class="es ${stories ? "es-stories" : ""}" data-modo="${modo}" data-tipo="${stories ? "stories" : "carrossel"}">
-    <div class="es-topo">
-      <label class="campo es-sel"><span>${stories ? "Sequência de Stories" : "Carrossel"}</span>
+    <details class="es-topo">
+      <summary class="es-modelo"><span>${stories ? "Sequência" : "Modelo"}:</span> <b data-es-modelo-nome></b> <span class="es-trocar">trocar</span></summary>
+      <label class="campo es-sel"><span>${stories ? "Escolha a sequência de Stories" : "Escolha o carrossel"}</span>
         <select data-es-carr>${GRUPOS.filter(([n]) => n <= nivel && lista.some(x => x.nivel === n)).map(([n, g, plano]) => `<optgroup label="${esc(g)} · ${esc(plano)}">${lista.filter(x => x.nivel === n).map(x => `<option value="${x.id}">${esc(x.nome)}</option>`).join("")}</optgroup>`).join("")}</select></label>
       <p class="hint es-ideia" data-es-ideia></p>
-    </div>
+    </details>
     <div class="es-grade">
       <div class="es-previa">
         <div class="es-telas" role="list" aria-label="As ${qtd} telas ${stories ? "da sequência" : "do carrossel"}">
@@ -125,11 +126,12 @@ export function montarEstudio(raiz, op) {
       <h3>Baixar as imagens</h3>
       <p class="hint">${qtd} PNGs de 1080 × ${H}, numerados na ordem de postagem${teste ? ". No teste grátis, as telas com a sua foto saem com a marca AMOSTRA" : ", sem marca-d'água"}.</p>
       <div class="ed-botoes">
-        ${share ? `<button type="button" class="btn" data-es-share>Compartilhar imagens</button>` : ""}
+        ${share ? `<button type="button" class="btn" data-es-share>Salvar as ${qtd} imagens</button>` : ""}
         <button type="button" class="btn ${share ? "ghost" : ""}" data-es-png>Baixar as ${qtd} imagens</button>
         <button type="button" class="btn ghost" data-es-zip>Baixar tudo em .zip</button>
+        <button type="button" class="btn ghost sm ed-mais" data-es-mais aria-expanded="false">Mais opções</button>
       </div>
-      ${share ? `<p class="hint">No iPhone, use "Compartilhar imagens" e toque em "Salvar imagens".</p>` : ""}
+      ${share ? `<p class="hint">"Salvar as ${qtd} imagens" abre o menu do celular: toque em "Salvar imagens" para mandar para a galeria.</p>` : ""}
     </div>
   </div>`;
 
@@ -202,7 +204,7 @@ export function montarEstudio(raiz, op) {
       <div class="es-tx-foto-in">
         <p class="es-tx-foto-t"><b>${esc(nomeFoto(lay, k))}</b><span class="hint">${t.p[k] === 1 ? "sua foto" : vazia ? "sem foto" : "foto de exemplo"}</span></p>
         <div class="es-tx-foto-acoes">
-          <label class="btn sm arquivo">${vazia ? "Adicionar foto" : "Trocar foto"}<input type="file" data-es-arquivo="${k}" data-es-de-textos accept="image/*"></label>
+          <label class="btn sm arquivo">${t.p[k] === 1 ? "Trocar foto" : "Escolher minha foto"}<input type="file" data-es-arquivo="${k}" data-es-de-textos accept="image/*"></label>
           ${vazia ? "" : `<button type="button" class="link" data-es-enquadrar="${k}">Ajustar enquadramento</button>`}
         </div>
       </div>
@@ -268,7 +270,7 @@ export function montarEstudio(raiz, op) {
     mostrarAba("fotos");
     const slot = $(`[data-es-slot="${k}"]`); if (!slot) return;
     slot.classList.add("foco"); setTimeout(() => slot.classList.remove("foco"), 1600);
-    requestAnimationFrame(() => slot.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+    requestAnimationFrame(() => rolarPara(slot, "foto"));
   }
   function painelEstilo() {
     const s = estiloAtual();
@@ -314,11 +316,16 @@ export function montarEstudio(raiz, op) {
     carr = lista.find(x => x.id === id) || lista[0];
     $("[data-es-carr]").value = carr.id;
     $("[data-es-ideia]").textContent = carr.ideia + (carr.paraQuem ? ` Faz sentido para: ${carr.paraQuem}.` : "");
+    $("[data-es-modelo-nome]").textContent = carr.nome; $(".es-topo").open = false;
     raiz.dataset.carrossel = carr.id; raiz.dataset.pronto = "";
     montarTelas();
     await Promise.all([carregarPar(estiloAtual().par), carregarFotos()]);
     if (v !== versao) return;
-    agendar(); legenda(); selecionar(Math.min(ativa, N - 1), false); mostrarAba(aba);
+    let ir = Math.min(ativa, N - 1);
+    if (op.inicio === "produto" && !iniciou) { const i = telas.findIndex(t => (LAYOUTS[t.l] || {}).fotos && LAYOUTS[t.l].campos.some(([c]) => /^(nome|preco)1?$/.test(c))); if (i >= 0) ir = i; }
+    agendar(); legenda(); selecionar(ir, ir !== ativa || (op.inicio === "produto" && !iniciou)); mostrarAba(aba);
+    if (op.inicio === "produto" && !iniciou) requestAnimationFrame(() => { const f = $('[data-es-tx-foto="0"]'); if (f) { rolarPara(f, "foto"); f.classList.add("foco"); setTimeout(() => f.classList.remove("foco"), 2200); } });
+    iniciou = true;
     raiz.dataset.pronto = "1";
     if (op.aoTrocar) op.aoTrocar(carr.id);
   }
@@ -331,6 +338,7 @@ export function montarEstudio(raiz, op) {
     if ((b = el("[data-es-ir]"))) { selecionar(+b.dataset.esIr, true); return; }
     if ((b = el("[data-es-aba]"))) { mostrarAba(b.dataset.esAba); return; }
     if ((b = el("[data-es-enquadrar]"))) { irParaFoto(+b.dataset.esEnquadrar); return; }
+    if ((b = el("[data-es-mais]"))) { const ab = !$(".ed-baixar").classList.contains("aberta"); $(".ed-baixar").classList.toggle("aberta", ab); b.setAttribute("aria-expanded", String(ab)); b.textContent = ab ? "Fechar" : "Mais opções"; return; }
     if ((b = el("[data-es-cor]"))) { rascunho[b.dataset.esCor] = b.dataset.hex; painelEstilo(); agendar(); return; }
     if ((b = el("[data-es-par]"))) { rascunho.par = b.dataset.esPar; painelEstilo(); await carregarPar(b.dataset.esPar); agendar(); return; }
     if ((b = el("[data-es-icone]"))) { rascunho.icone = b.dataset.esIcone; painelEstilo(); agendar(); return; }
@@ -419,6 +427,30 @@ export function montarEstudio(raiz, op) {
     } catch { toast("Não consegui abrir essa foto. Tente outra (JPG ou PNG)."); }
   });
 
+  /* ---------- celular: arte presa no topo e teclado ----------
+     Enquanto um campo de texto está em foco ("digitando"), a arte encolhe e a barra de download some.
+     rolarPara põe o campo (ou a foto) logo abaixo da arte, dentro da parte da tela que o teclado deixa livre. */
+  const es = $(".es"), previaEl = $(".es-previa");
+  const celular = () => !matchMedia("(min-width:980px)").matches;
+  const ehCampo = el => el && el.matches && el.matches("input:not([type=file]):not([type=range]):not([type=checkbox]):not([type=color]), textarea, select");
+  function rolarPara(el, tipo = "campo") {
+    const vv = window.visualViewport, topoVis = vv ? vv.offsetTop : 0, altVis = vv ? vv.height : innerHeight;
+    const fixa = celular() && getComputedStyle(previaEl).position === "sticky";
+    const livreTopo = Math.max(topoVis, fixa ? previaEl.offsetHeight : 0) + 10, livreFim = topoVis + altVis - 10;
+    const r = el.getBoundingClientRect();
+    if (tipo === "campo" && r.top >= livreTopo && r.bottom <= livreFim) return;
+    const dy = r.top - livreTopo - (tipo === "foto" ? 0 : Math.max(0, (livreFim - livreTopo - r.height) / 3));
+    scrollBy({ top: dy, behavior: tipo === "foto" && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+  }
+  let saiu = 0;
+  raiz.addEventListener("focusin", e => { if (!ehCampo(e.target) || e.target.matches("[data-es-carr]")) return; clearTimeout(saiu); es.classList.add("digitando");
+    // espera o teclado abrir (a tela muda de tamanho) antes de conferir se o campo ficou visível
+    [120, 420].forEach(ms => setTimeout(() => { if (document.activeElement === e.target) rolarPara(e.target); }, ms)); });
+  raiz.addEventListener("focusout", () => { clearTimeout(saiu); saiu = setTimeout(() => { if (!ehCampo(document.activeElement) || !raiz.contains(document.activeElement)) es.classList.remove("digitando"); }, 150); });
+  const aoMudarTela = () => { const a = document.activeElement; if (raiz.contains(a) && ehCampo(a)) rolarPara(a); };
+  if (window.visualViewport) visualViewport.addEventListener("resize", aoMudarTela);
+  addEventListener("resize", aoMudarTela);
+
   /* ---------- exportação: o mesmo desenho da prévia ---------- */
   async function arquivos() {
     await carregarPar(estiloAtual().par); canvases.forEach((_, i) => pintar(i));
@@ -431,7 +463,7 @@ export function montarEstudio(raiz, op) {
     if (bl) { try { logo = await carregarFoto(bl); } catch {} }
     await abrir(carr.id);
   })();
-  const api = { carrossel: () => carr.id, estilo: () => estiloAtual(), medir, estado: () => ({ proj, telas: telas.map(t => ({ l: t.l, c: t.c, aj: t.aj, p: t.p, fotos: t.imgs.map(Boolean) })), rascunho, historico: historico.length, logo: !!logo }), abrir, destruir: () => { versao++; } };
+  const api = { carrossel: () => carr.id, estilo: () => estiloAtual(), medir, estado: () => ({ proj, telas: telas.map(t => ({ l: t.l, c: t.c, aj: t.aj, p: t.p, fotos: t.imgs.map(Boolean) })), rascunho, historico: historico.length, logo: !!logo }), abrir, destruir: () => { versao++; if (window.visualViewport) visualViewport.removeEventListener("resize", aoMudarTela); removeEventListener("resize", aoMudarTela); } };
   raiz.__estudio = api;
   return api;
 }

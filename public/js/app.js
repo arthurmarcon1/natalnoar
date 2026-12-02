@@ -660,15 +660,15 @@ function viewEditar(campId, carrId) {
   if (!c) return `<section class="wrap topo-pag"><h1>Modelo não encontrado</h1><a class="btn" href="#galeria">Ver a galeria</a></section>`;
   const x = c.carrosseis.find(y => y.id === carrId) || c.carrosseis[0], pronta = tema && tema.status === "disponivel";
   return `
-  <section class="wrap topo-pag">
-    <a class="link voltar" href="#galeria/${c.id}">← ${esc(COLECOES[c.id].nome)}: todos os carrosséis</a>
+  <section class="wrap topo-pag ed-topo">
+    <a class="link voltar" href="${pronta ? `#campanha/${c.id}` : `#galeria/${c.id}`}">← ${esc(tema ? tema.nome : COLECOES[c.id].nome)}</a>
     <h1>Teste com a sua foto</h1>
-    <p class="lede">Troque fotos, marca ou logo, textos, preços, cores e fontes. Tudo fica salvo neste aparelho.</p>
+    <p class="hint">Escolha uma foto do seu celular, troque o nome e o preço e veja na arte. Fica salvo neste aparelho.</p>
   </section>
   <section class="wrap" id="estudio" data-camp="${c.id}" data-carr="${x.id}"></section>
-  <section class="wrap bloco">
-    <div class="acoes">${pronta ? `<a class="btn grande" href="#campanha/${c.id}" data-voltar-planos><span>Ver planos · ${semQuebra(aPartirMin)}</span></a>` : `<p class="aviso">Esta campanha está em preparação: dá para testar os carrosséis, mas a compra abre quando o kit completo (Reels, Stories e calendário) estiver pronto.</p>`}</div>
-    <p class="hint">Com fotos de exemplo, as telas saem limpas. Com a sua foto, o teste grátis leva a marca AMOSTRA. No plano comprado, tudo sai sem marca-d'água.</p>
+  <section class="wrap bloco ed-depois">
+    <p class="hint">No teste grátis, as telas com a sua foto saem com a marca AMOSTRA. No kit comprado, tudo sai sem marca-d'água.</p>
+    <div class="acoes">${pronta ? `<a class="btn grande" href="#campanha/${c.id}" data-voltar-planos><span>Ver os planos do kit · ${semQuebra(aPartirMin)}</span></a>` : `<p class="aviso">Esta campanha está em preparação: dá para testar os carrosséis, mas a compra abre quando o kit completo (Reels, Stories e calendário) estiver pronto.</p>`}</div>
   </section>`;
 }
 

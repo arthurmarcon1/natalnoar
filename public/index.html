@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>POSTAGI · Natal no Ar</title>
 <meta name="description" content="POSTAGI: coleções de conteúdo prontas para Instagram. Natal no Ar, a primeira coleção, a partir de R$ 89,90. Você coloca suas fotos e publica.">
 <meta name="theme-color" content="#FBF7EC">
@@ -1108,6 +1108,44 @@ h3{font-weight:600;letter-spacing:-.01em}
 #kit-sec{padding-top:12px}
 .barra-planos p{display:grid}.barra-planos p span{font-size:.8rem;color:var(--suave)}
 .barra-planos .btn{white-space:nowrap;flex:none}
+/* editor: modelo sob demanda, arte presa no topo no celular, teclado e barra de download */
+.es-topo{margin-bottom:10px;border:1px solid var(--linha);border-radius:14px;background:var(--superficie);padding:0 12px}
+.es-topo[open]{padding-bottom:12px}
+.es-modelo{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:10px 0;font-size:.95rem;color:var(--suave)}
+.es-modelo::-webkit-details-marker{display:none}
+.es-modelo b{color:var(--ameixa);font-weight:500}
+.es-trocar{margin-left:auto;color:var(--ameixa);text-decoration:underline;text-decoration-color:var(--coral);text-underline-offset:3px}
+.es-tx-foto.foco{border-color:var(--coral);background:#FFF1EC}
+.ed-topo{padding-bottom:6px}.ed-topo h1{font-size:clamp(1.5rem,6.4vw,2.4rem);margin:4px 0 4px}
+.ed-mais{display:none}
+@media (max-width:979px){
+  body[data-tela="editar"] .topo,body[data-tela="area"] .topo{position:static}
+  body[data-tela="editar"] .trilha{display:none}
+  body[data-tela="editar"],body[data-tela="area"]:has(.es){padding-bottom:92px}
+  .es-previa{position:sticky;top:0;z-index:12;background:var(--fundo);margin-inline:-16px;padding:6px 16px 4px;box-shadow:0 10px 18px -16px rgba(50,20,47,.55)}
+  .es{--arte-h:min(38vh,330px)}
+  .es.digitando{--arte-h:min(20vh,150px)}
+  .es-telas,.es-stories .es-telas{grid-auto-columns:max-content;padding:4px 6px 6px}
+  .es-tela canvas{height:var(--arte-h);width:calc(var(--arte-h) * .8);max-width:none}
+  .es-stories .es-tela canvas{width:calc(var(--arte-h) * .5625)}
+  .es-tela span{margin-top:2px;font-size:.78rem}
+  .es-salvo{font-size:.78rem}
+  .es.digitando .es-salvo{display:none}
+  .es-foto-previa{display:none}
+  .es-foto-corpo{grid-template-columns:1fr}
+  /* barra de download fixa: o principal à vista, o resto em "Mais opções" */
+  .ed-baixar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:15;margin:0;padding:8px;border-radius:22px;background:rgba(255,253,248,.97);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 14px 30px -16px rgba(50,20,47,.55)}
+  .ed-baixar h3,.ed-baixar>.hint{display:none}
+  .ed-baixar.aberta>.hint{display:block;padding:0 6px 4px;font-size:.82rem}
+  .ed-botoes{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px}
+  .ed-botoes .btn{min-height:46px;padding:10px 14px}
+  .ed-mais{display:inline-flex}
+  .ed-baixar:not(.aberta) .ed-botoes>.btn:not(:first-child):not(.ed-mais){display:none}
+  .ed-baixar.aberta .ed-botoes{grid-template-columns:1fr}
+  .es.digitando .ed-baixar{display:none}
+  .es .campo,.es-tx-foto,.es-foto{scroll-margin-top:calc(min(38vh,330px) + 40px)}
+  body[data-tela="editar"] .toast,body[data-tela="area"] .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
