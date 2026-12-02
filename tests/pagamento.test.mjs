@@ -148,3 +148,14 @@ test("prévia da Vercel: preço de teste em todos os pedidos e aviso passando pe
   assert.doesNotMatch(ip.links.at(-1).webhook_url, /bypass/);
   delete process.env.VERCEL_ENV; delete process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 });
+
+test("checkout da InfinitePay sem a etapa de entrega (kit digital), com a API Key", async () => {
+  process.env.INFINITEPAY_API_KEY = "inchk_teste";
+  try {
+    const r = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "a@b.com", confirmacao: "a@b.com" } });
+    assert.equal(r.status, 200);
+    const o = ip.links[ip.links.length - 1].options;
+    assert.equal(o.require_delivery_address, false, "não pede endereço");
+    assert.equal(o.single_payment, true);
+  } finally { delete process.env.INFINITEPAY_API_KEY; }
+});
