@@ -234,6 +234,8 @@ Ao final, entregue:
 
 - [x] Identidade POSTAGI publicada (01/12/2026)
 - [x] Site preparado para a Cloudflare (Worker `natalnoar` + `postagi-previa`, `docs/cloudflare.md`) (01/12/2026)
+- [x] Nova página inicial publicada em postagi.com.br: capas em diagonal, "3 planos, a partir de R$ 89,90", comparação com Natal + Virada em destaque, vídeo na identidade POSTAGI (02/12/2026)
+- [ ] Compra de teste de R$ 1,00 no postagi.com.br; depois apagar `AMBIENTE` e `PRECO_TESTE_CENTAVOS` do Worker `natalnoar` para vender pelo preço normal
 
 ### Pendências do Arthur para abrir as vendas
 - **Pagamento: InfinitePay (decidido em 30/11/2026, conta criada).** Teste na prévia da branch `pagamento-infinitepay` (variáveis só no ambiente Preview, R$ 1,00 por pedido com `PRECO_TESTE_CENTAVOS`); passo a passo em `docs/pagamento-infinitepay.md`. Nenhuma variável estava cadastrada na Vercel em 30/11/2026 (nem `ACESSO_SECRET`: a área da cliente não abre sem ele). O IPG do Sicredi continua no código como alternativa (inativo).
@@ -300,7 +302,7 @@ Ordem: abertura → "Como funciona" (vídeo + 3 passos) → **Escolha seu kit de
 - **Seu primeiro dia de campanha:** agora na página da campanha (`#dia1`, depois da prévia; `dia1HTML(campId)`, `desenharDia1`), com o botão que rola até os planos.
 - **Galeria:** as 10 campanhas, as 2 à venda primeiro (selo "À venda · a partir de R$ 89,90" na legenda, vão para `#campanha/<id>`), capas originais (`capaCat`) a 70vw no celular, com a próxima aparecendo.
 - **Movimento:** só na troca de capas e no traço do nome. Com movimento reduzido, nada anima (o traço aparece pronto).
-- Código: `viewInicio`, `ofertaHTML`, `videoHTML`, `montarAbertura`, `montarVideo`, `pecasCat`/`desenharPeca` em `public/js/app.js`; CSS em "página inicial (02/12/2026)" no fim de `public/index.html`. Teste: `tests/navegador/vitrine.mjs`. Capturas e gravação: `docs/capturas/inicio-novo-*`.
+- Código: `viewInicio`, `ofertaPlanos`, `planosHomeHTML`, `amostrasHTML`, `capasDaFaixa`, `montarAbertura`, `montarVideo`, `pecasCat`/`desenharPeca` em `public/js/app.js`; CSS nos blocos "abertura (03/12/2026)" e seguintes no fim de `public/index.html`. Teste: `tests/navegador/vitrine.mjs`.
 - **Convite para comprar (teste grátis, `abrirConvite`):** sobe de baixo, uma vez por sessão em cada momento: depois da 1ª foto própria e depois de baixar/compartilhar as telas. Mostra os 3 planos com o **Natal Completo** como "Recomendado" (`PLANO_RECOMENDADO`), o botão de compra e "Continuar editando". O editor avisa pelo `aoMarco("foto"|"baixar")` de `montarEstudio`.
 - **Galeria completa (`#galeria`):** cada capa tem "Editar grátis"; cada coleção à venda tem "Comprar · a partir de R$ 89,90" e "Ver a campanha".
 
