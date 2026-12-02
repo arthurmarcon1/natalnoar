@@ -47,21 +47,23 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   ok(fundo[0] === "rgb(251, 247, 236)" && fundo[1] === "none", `${nome}: fundo creme da POSTAGI, sem blocos escuros`);
   const marca = await page.evaluate(() => ({ logo: document.querySelector(".topo .marca img")?.getAttribute("alt"), h: document.querySelector(".topo .marca img")?.getBoundingClientRect().height,
     col: document.querySelector(".ab-colecao")?.innerText.replace(/\s+/g, " ").trim(), menu: [...document.querySelectorAll(".menu a")].map(a => a.getAttribute("href")).join(" "),
-    acao: getComputedStyle(document.querySelector(".ab-abrir")).backgroundColor, rodape: !!document.querySelector(".rodape img[alt=POSTAGI]") && /Natal no Ar/.test(document.querySelector(".rodape").innerText) }));
+    acao: getComputedStyle(document.querySelector("[data-comparar]")).backgroundColor, rodape: !!document.querySelector(".rodape img[alt=POSTAGI]") && /Natal no Ar/.test(document.querySelector(".rodape").innerText) }));
   ok(marca.logo === "POSTAGI" && marca.h >= 16 && marca.rodape, `${nome}: logo POSTAGI no cabeçalho e no rodapé, com Natal no Ar como coleção atual`);
   ok(/Coleção 01/i.test(marca.col) && /Natal no Ar/i.test(marca.col) && marca.menu === "#colecoes #galeria #gestao", `${nome}: abertura marcada como "Coleção 01 · Natal no Ar"; menu Coleções, Modelos, Gestão`);
   ok(marca.acao === "rgb(255, 89, 63)", `${nome}: botão principal coral da POSTAGI`);
   const segs = await page.locator(".seg [data-seg]").allInnerTexts();
   ok(segs.join("|") === "Tenho uma loja|Presto serviços" && await page.locator(".ab-deck").count() === 0 && await page.locator(".ab-palco").evaluate(e => getComputedStyle(e).backgroundColor) === "rgba(0, 0, 0, 0)", `${nome}: sem o painel bege; "Tenho uma loja" e "Presto serviços" abaixo da chamada`);
-  const compra = await page.evaluate(() => ({ t: document.querySelector("[data-kit-titulo]").innerText.trim(), inc: [...document.querySelectorAll(".ab-inclui li")].map(l => l.innerText.trim()), btn: document.querySelector("[data-abrir-kit]").innerText.trim() }));
-  ok(compra.t === "Kit de 10 dias por R$ 89,90" && compra.inc.join("|") === "5 carrosséis editáveis|5 roteiros de Reels|5 sequências de Stories|Calendário de publicação" && compra.btn === "Abrir meu kit", `${nome}: "Kit de 10 dias por R$ 89,90", o que ele inclui e "Abrir meu kit"`);
+  const compra = await page.evaluate(() => ({ t: document.querySelector("[data-kit-titulo]").textContent.replace(/\s+/g, " ").trim(), sub: document.querySelector(".ab-sub").innerText.trim(), cmp: [document.querySelector("[data-comparar]").innerText.trim(), document.querySelector("[data-comparar]").getAttribute("href")], esp: document.querySelector("[data-abrir-kit]").innerText.trim() }));
+  ok(compra.sub === "Escolha sua campanha para as redes sociais: só Natal ou Natal + Ano-Novo. Você coloca suas fotos, personaliza com a sua marca e publica.", `${nome}: subtítulo "só Natal ou Natal + Ano-Novo"`);
+  ok(compra.t === "3 planos a partir de R$ 89,90 · pagamento único" && compra.cmp[0] === "Comparar os 3 planos" && compra.cmp[1] === "#kits" && compra.esp === "Espiar o kit", `${nome}: "3 planos a partir de R$ 89,90 · pagamento único", "Comparar os 3 planos" e "Espiar o kit"`);
+  const dobra = await page.evaluate(() => document.querySelector("[data-comparar]").getBoundingClientRect().bottom);
+  ok(dobra <= opts.viewport.height, `${nome}: preço e "Comparar os 3 planos" na primeira tela, sem rolar`);
   await w(page, 1400);
   ok(await page.locator(".ab-capa canvas").count() === 5 && await frente(page) === "ate-100", `${nome}: as 5 capas do kit, com "5 presentes até R$ 100" na frente`);
   const faixa = await page.evaluate(() => [...document.querySelectorAll(".ab-capa")].map(c => { const r = c.getBoundingClientRect(); return { x: r.left, r: r.right, y: r.top, b: r.bottom, w: r.width, op: +getComputedStyle(c).opacity, t: c.style.transform }; }));
   const vw = opts.viewport.width, f0 = faixa[0], vis = faixa.filter(c => c.op > .5 && c.x < vw);
   ok(f0.x >= 0 && f0.r <= vw && f0.w >= 230 && vis.length >= 2 && faixa[1].x < vw && new Set(faixa.map(c => c.t.match(/rotate\(([^)]+)\)/)[1])).size >= 4, `${nome}: uma capa inteira (${Math.round(f0.w)} px) e as próximas à vista, com inclinações diferentes`);
   if (nome === "computador") ok(faixa[1].y < f0.y && faixa[2].y < faixa[1].y + 30, "computador: as capas sobem em diagonal");
-  if (nome === "celular") { const cb = await page.locator(".ab-compra").boundingBox(); ok(cb.y - f0.b < 120, "celular: oferta e preço logo abaixo da faixa"); }
   if (nome === "celular") await page.screenshot({ path: `${out}/home-celular-loja.png` });
   // folhear e tocar numa capa de trás
   if (nome === "celular") await arrastar(ctx, page, "#ab-trilho", 300, 80); else await page.locator('[data-ab-ir="1"]').click();
@@ -77,16 +79,18 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   await page.locator("[data-abrir-kit]").click(); await w(page, 1100);
   const kit = await page.evaluate(() => ({ aberto: document.querySelector(".ab").dataset.kit, vis: !document.getElementById("ab-kit").hidden, rot: [...document.querySelectorAll(".ak-rot")].map(r => r.innerText.trim()), reel: document.querySelector(".ak-reel h3").innerText, dia: document.querySelector(".ak-dia").innerText,
     story: (() => { const c = document.querySelector("[data-ak-story]"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 3; k < d.length; k += 4000) n += d[k] > 0; return n > 100; })(),
-    planos: document.querySelector(".ab-planos").hidden ? null : [document.querySelector(".ab-planos").innerText.trim(), document.querySelector(".ab-planos").getAttribute("href")], nomeBtn: !document.querySelector("[data-ver-nome]").hidden, abrir: !document.querySelector("[data-abrir-kit]").hidden,
+    nomeBtn: !document.querySelector("[data-ver-nome]").hidden, abrir: !document.querySelector("[data-abrir-kit]").hidden,
     capas: Math.max(...[...document.querySelectorAll(".ab-capa")].map(c => +getComputedStyle(c).opacity)) }));
   ok(kit.aberto === "aberto" && kit.vis && /^STORIES|^Stories/i.test(kit.rot[0]) && /Roteiro de Reel/i.test(kit.rot[1]) && /Calendário · Dia 1/i.test(kit.rot[2]) && kit.reel === "Me diz como ela é" && /5 presentes até R\$ 100/.test(kit.dia) && /Separe cinco produtos/.test(kit.dia) && kit.story, `${nome}: "Abrir meu kit" revela Stories, a abertura do Reel e o Dia 1 do calendário`);
-  ok(kit.planos && kit.planos[0] === "Ver os 3 planos" && kit.planos[1] === "#campanha/presentes-por-orcamento" && kit.nomeBtn && !kit.abrir && kit.capas < .3, `${nome}: as capas se afastam; "Ver os 3 planos" e "Ver com o nome da minha marca"`);
+  ok(kit.nomeBtn && !kit.abrir && kit.capas < .3 && await page.locator("[data-comparar]").isVisible(), `${nome}: as capas se afastam; "Comparar os 3 planos" continua e aparece "Ver com o nome da minha marca"`);
+  const inicio = await page.evaluate(() => document.getElementById("ab-kit").getBoundingClientRect().top);
+  ok(inicio >= 60 && inicio < opts.viewport.height * .5, `${nome}: o começo da amostra fica à vista depois do clique (${Math.round(inicio)} px)`);
   const leg = await page.evaluate(() => [...document.querySelectorAll(".ak")].map(a => { const r = a.getBoundingClientRect(); return { w: r.width, fs: parseFloat(getComputedStyle(a).fontSize) }; }));
   ok(leg.every(a => a.w >= 220 && a.fs >= 14), `${nome}: cada amostra com espaço para ler (${leg.map(a => Math.round(a.w)).join(", ")} px)`);
   if (nome === "celular") await page.screenshot({ path: `${out}/home-celular-kit.png` }); else await page.screenshot({ path: `${out}/home-computador-kit.png` });
   // serviços com o kit aberto
   await page.locator('.seg [data-seg="servico"]').click(); await w(page, 1400);
-  ok(await frente(page) === "tres-estilos" && await page.locator(".ak-reel h3").innerText() === "Qual combina com a sua festa?" && await page.locator(".ab-planos").getAttribute("href") === "#campanha/seu-toque-nas-festas", `${nome}: "Presto serviços" troca as capas (3 estilos para as festas) e as amostras`);
+  ok(await frente(page) === "tres-estilos" && await page.locator(".ak-reel h3").innerText() === "Qual combina com a sua festa?" && await page.locator("[data-kits-nome]").innerText() === "Seu toque nas festas" && /Produção para a virada/.test(await page.locator(".plh-virada").innerHTML()), `${nome}: "Presto serviços" troca as capas (3 estilos para as festas), as amostras e os planos`);
   // ver com o nome: o campo aparece, as capas voltam e a assinatura muda
   await page.locator("[data-ver-nome]").click(); await w(page, 900);
   ok(await page.locator("[data-nome-marca]").isVisible() && await page.evaluate(() => document.querySelector(".ab").dataset.kit) === "fechado" && await frente(page) === "tres-estilos", `${nome}: "Ver com o nome da minha marca" mostra o campo e traz as capas de volta`);
@@ -114,11 +118,26 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
   if (nome === "celular") await page.locator("#como-editar").screenshot({ path: `${out}/home-celular-video.png` });
   await page.locator("#como-editar video").evaluate(v => v.pause());
   await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: `${out}/home-${nome}-servico.png` });
-  // ver os 3 planos (kit aberto) → planos da campanha certa
-  await page.locator("[data-abrir-kit]").click(); await w(page, 700);
-  await page.locator(".ab-planos").click(); await w(page, 1500);
-  ok(page.url().endsWith("#campanha/seu-toque-nas-festas") && await page.evaluate(() => { const r = document.getElementById("planos").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), `${nome}: "Ver os 3 planos" abre os planos de Seu toque nas festas`);
+  // comparar os 3 planos → comparação da coleção escolhida; cada botão leva ao plano certo
+  await page.evaluate(() => scrollTo(0, 0)); await page.locator("[data-comparar]").click(); await w(page, 1400);
+  ok(await page.evaluate(() => { const r = document.getElementById("kits").getBoundingClientRect(); return r.top < innerHeight * .5 && r.bottom > 0; }) && await page.locator(".plh").count() === 3, `${nome}: "Comparar os 3 planos" leva à comparação`);
+  const plh = await page.evaluate(() => [...document.querySelectorAll(".plh")].map(c => ({ id: c.dataset.plh, t: c.innerText.replace(/\s+/g, " "), capas: c.querySelectorAll(".plh-capas img").length, btn: c.querySelector(".plh-btn").innerText.trim(), href: c.querySelector(".plh-btn").getAttribute("href"), y: c.getBoundingClientRect().top })));
+  const [pp, pc, pv] = ["natal-pronto", "natal-completo", "natal-virada"].map(id => plh.find(c => c.id === id));
+  ok(/Natal Pronto · R\$ 89,90/.test(pp.t) && /Calendário de 10 dias/.test(pp.t) && /5 carrosséis/.test(pp.t) && /5 roteiros de Reels/.test(pp.t) && /5 sequências de Stories/.test(pp.t), `${nome}: Natal Pronto · R$ 89,90 com 10 dias, 5, 5 e 5`);
+  ok(/Natal Completo · R\$ 139,90/.test(pc.t) && /Calendário de 15 dias/.test(pc.t) && /8 carrosséis/.test(pc.t) && /8 roteiros de Reels/.test(pc.t) && /5 sequências de Stories/.test(pc.t), `${nome}: Natal Completo · R$ 139,90 com 15 dias, 8, 8 e 5`);
+  ok(/Natal \+ Virada · R\$ 189,90/.test(pv.t) && /15 dias de Natal \+ 5 dias de Ano-Novo/.test(pv.t) && /11 carrosséis/.test(pv.t) && /11 roteiros de Reels/.test(pv.t) && /8 sequências de Stories/.test(pv.t) && /Seu conteúdo já está pronto até a virada\./.test(pv.t) && pv.capas === 2 && pv.btn === "Quero Natal + Virada", `${nome}: Natal + Virada · R$ 189,90 em destaque, com uma capa de Natal e uma de Réveillon`);
+  ok(plh.every(c => c.href === "#campanha/seu-toque-nas-festas") && /Pagamento único/i.test(pp.t), `${nome}: os botões dos planos levam à coleção escolhida (serviços)`);
+  if (nome === "celular") ok(pv.y < pp.y && pv.y < pc.y, "celular: o Natal + Virada aparece primeiro");
+  if (nome === "celular") await page.locator("#kits").screenshot({ path: `${out}/home-celular-planos.png` }); else await page.locator("#kits").screenshot({ path: `${out}/home-computador-planos.png` });
+  await page.locator('.plh[data-plh="natal-virada"] .plh-btn').click(); await w(page, 1600);
+  ok(page.url().endsWith("#campanha/seu-toque-nas-festas") && await page.evaluate(() => document.querySelector('.plano.on')?.dataset.plano) === "natal-virada" && await page.evaluate(() => { const r = document.getElementById("planos").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), `${nome}: "Quero Natal + Virada" abre os planos da coleção com o Natal + Virada escolhido`);
   await page.goto(URL + "#inicio"); await prontoHome(page); await w(page, 1200);
+  await page.locator('[data-seg-kits="loja"]').click(); await w(page, 1200);
+  ok(await frente(page) === "ate-100" && await page.locator('.ab .seg [data-seg="loja"]').getAttribute("aria-checked") === "true" && await page.locator("[data-kits-nome]").innerText() === "Presentes por orçamento", `${nome}: trocar o público na comparação troca também as capas da abertura`);
+  await page.locator('.plh[data-plh="natal-pronto"] .plh-btn').click(); await w(page, 1600);
+  ok(page.url().endsWith("#campanha/presentes-por-orcamento") && await page.evaluate(() => document.querySelector('.plano.on')?.dataset.plano) === "natal-pronto", `${nome}: "Quero o Natal Pronto" abre Presentes por orçamento com o Natal Pronto escolhido`);
+  await page.goto(URL + "#inicio"); await prontoHome(page); await w(page, 1200);
+  await page.locator('.seg [data-seg="servico"]').first().click(); await w(page, 1200);
   // testar com minha foto
   await page.locator("[data-testar]").click();
   await page.waitForFunction(() => document.querySelector("#estudio")?.dataset.pronto === "1", null, { timeout: 15000 });
@@ -128,8 +147,7 @@ for (const [nome, opts] of [["celular", { viewport: { width: 390, height: 844 } 
     return { n: cs.length, venda: cs.slice(0, 2).every(c => c.classList.contains("venda")) && cs.filter(c => c.classList.contains("venda")).length === 2, w: cs[0].getBoundingClientRect().width, parcial: r1.left < innerWidth && r1.right > innerWidth, fundo: getComputedStyle(document.querySelector(".galeria-home")).backgroundColor }; });
   ok(gal.n === 10 && gal.venda && gal.fundo === "rgb(244, 237, 224)", `${nome}: galeria com as 10 campanhas, as 2 à venda primeiro`);
   if (nome === "celular") ok(gal.w >= 260 && gal.parcial, `${nome}: capas grandes (${Math.round(gal.w)} px) e a próxima aparece pela metade`);
-  const kv = await page.evaluate(() => ({ t: document.getElementById("kits-t")?.innerText.trim(), cs: [...document.querySelectorAll(".kitn")].map(k => ({ capas: k.querySelectorAll(".kitn-capas img").length, txt: k.innerText, btn: k.querySelector(".btn").innerText.trim(), href: k.querySelector(".btn").getAttribute("href") })) }));
-  ok(kv.t === "Escolha seu kit de Natal" && kv.cs.length === 2 && kv.cs.every(k => k.capas === 3 && /5 carrosséis \+ 5 roteiros de Reels \+ 5 sequências de Stories/.test(k.txt) && /Calendário de 10 dias/.test(k.txt) && /Kit por R\$ 89,90/.test(k.txt) && k.btn === "Ver os 3 planos") && /Para lojas/.test(kv.cs[0].txt) && kv.cs[1].href === "#campanha/seu-toque-nas-festas", `${nome}: "Escolha seu kit de Natal" com 3 capas, para quem é, o que vem e "Kit por R$ 89,90"`);
+  ok(await page.locator("#kits-t").innerText() === "Escolha seu kit de Natal", `${nome}: a comparação fica em "Escolha seu kit de Natal"`);
   const cols = await page.evaluate(() => ({ itens: document.querySelectorAll("#colecoes .col-item").length, atual: document.querySelector("#colecoes .col-item.atual")?.getAttribute("href"), gestao: getComputedStyle(document.querySelector("#gestao")).backgroundColor, link: !!document.querySelector("#gestao a#btn-gestao"), ordem: [...document.querySelectorAll("main > section, main > .natal > section")].map(s => s.id || s.className.split(" ")[0]) }));
   ok(cols.itens === 2 && cols.atual === "#campanhas", `${nome}: "Coleções POSTAGI" compacta, com Natal no Ar e a próxima temporada`);
   ok(cols.gestao === "rgba(0, 0, 0, 0)" && cols.link && cols.ordem[cols.ordem.length - 1] === "gestao", `${nome}: fecha com um convite discreto para a gestão mensal (${cols.ordem.join(" → ")})`);

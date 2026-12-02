@@ -861,6 +861,7 @@ body[data-colecao="natal"] #app::before{box-sizing:border-box;content:"POSTAGI  
 
 /* ---------- abertura (03/12/2026): capas do kit em diagonal sobre a página + "Abrir meu kit" ---------- */
 .ab [hidden]{display:none!important}
+.ab{isolation:isolate}
 .ab-in{grid-template-columns:minmax(0,1fr);grid-template-areas:"cab" "seg" "palco" "compra";gap:18px;padding-block:20px 40px}
 @media (min-width:900px){.ab-in{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-areas:"cab palco" "seg palco" "compra palco";column-gap:32px;row-gap:22px;align-content:center;align-items:start;min-height:min(780px,calc(100vh - 64px));padding-block:40px 56px}}
 .ab-cab{grid-area:cab;min-width:0}
@@ -898,7 +899,8 @@ body[data-colecao="natal"] #app::before{box-sizing:border-box;content:"POSTAGI  
 .ak-dia-in canvas{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:5px}
 .ak-dia ul{margin:0;padding-left:1.1em;display:grid;gap:4px}
 /* oferta: o que os R$ 89,90 compram, junto do botão */
-.ab-compra{grid-area:compra;display:grid;gap:12px;max-width:480px;position:relative;z-index:61}
+.ab-compra{grid-area:compra;display:grid;gap:12px;max-width:480px;position:relative}
+@media (min-width:900px){.ab-compra{z-index:61}}
 .ab-preco{margin:0;font-family:var(--inst);font-weight:500;font-size:clamp(1.45rem,5.6vw,1.95rem);line-height:1.1;letter-spacing:-.02em;color:var(--ameixa)}
 .ab-inclui{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .ab-inclui li{font-size:.9rem;line-height:1.2;padding:5px 11px;border:1px solid var(--linha);border-radius:99px;background:var(--superficie);color:var(--ameixa)}
@@ -906,27 +908,45 @@ body[data-colecao="natal"] #app::before{box-sizing:border-box;content:"POSTAGI  
 .ab-link{background:none;border:0;padding:4px 0;font-family:var(--inst);font-weight:500;font-size:1rem;color:var(--ameixa);border-bottom:2px solid var(--coral);cursor:pointer}
 .ab-link:hover{color:var(--coral-texto)}
 .ab-compra .ab-nome{max-width:none}
-/* "Escolha seu kit de Natal" */
-.kits-sec{padding-block:16px 56px}
-.kits{display:grid;gap:16px}
-@media (min-width:900px){.kits{grid-template-columns:1fr 1fr}}
-.kitn{display:grid;gap:18px;background:var(--superficie);border:1px solid var(--linha);border-radius:22px;padding:18px}
-@media (min-width:520px){.kitn{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:center;padding:22px}}
-.kitn-capas{position:relative;display:block;aspect-ratio:1/1.02;width:100%;max-width:270px;justify-self:center}
-@media (min-width:520px){.kitn-capas{max-width:320px}}
-.kitn-capas img{position:absolute;width:58%;aspect-ratio:4/5;object-fit:cover;border-radius:5px;background:var(--fundo-2);box-shadow:0 22px 34px -22px rgba(50,20,47,.55);transition:transform var(--t)}
-.kitn-capas img:nth-child(1){left:2%;top:20%;transform:rotate(-4deg);z-index:3}
-.kitn-capas img:nth-child(2){left:22%;top:9%;transform:rotate(2deg);z-index:2}
-.kitn-capas img:nth-child(3){left:41%;top:0;transform:rotate(7deg);z-index:1}
-.kitn-capas:hover img:nth-child(1){transform:rotate(-6deg) translateY(-4px)}
-.kitn-capas:hover img:nth-child(3){transform:rotate(9deg) translateX(6px)}
-.kitn-publico{margin:0;color:var(--suave);font-size:.92rem}
-.kitn h3{font-size:clamp(1.4rem,5vw,1.7rem);line-height:1.1;margin:4px 0 14px}
-.kitn-conjunto{border:1px solid var(--linha);border-radius:14px;padding:12px 14px;background:var(--fundo);display:grid;gap:3px;margin-bottom:16px}
-.kitn-itens{margin:0;font-weight:500;color:var(--ameixa);line-height:1.35}
-.kitn-cal{margin:0;color:var(--ameixa)}
-.kitn-preco{margin:8px 0 0;padding-top:9px;border-top:1px dashed #D9CDBB;color:var(--suave)}
-.kitn-preco b{font-family:var(--inst);font-size:1.45rem;font-weight:600;color:var(--coral-texto);margin-left:4px}
+/* subtítulo da abertura */
+.ab-sub{margin:16px 0 0;max-width:40ch;color:var(--suave);font-size:1.04rem;line-height:1.5}
+@media (min-width:900px){.ab-sub{font-size:1.1rem}}
+.ab-compra .ab-preco{font-size:clamp(1.2rem,5vw,1.5rem)}
+.ab-preco-b{font-size:.78em;color:var(--suave);white-space:nowrap}
+@media (max-width:899px){.ab-preco-b{display:block;margin-top:2px}.ab-preco-sep{display:none}}
+/* celular: preço e botões logo abaixo do público, as capas em seguida */
+@media (max-width:899px){.ab-in{grid-template-areas:"cab" "seg" "compra" "palco";row-gap:16px}.ab-sub{font-size:.98rem;margin-top:12px}.ab-compra{gap:10px}}
+.ab-kit{scroll-margin-top:76px}
+
+/* "Escolha seu kit de Natal": os 3 planos da coleção escolhida, Natal + Virada em destaque */
+.kits-sec{padding-block:24px 64px;scroll-margin-top:72px}
+.kits-cab{display:grid;gap:10px;margin-bottom:22px}
+.kits-cab .h2-sec{margin:0}
+.kits-sub{margin:0;color:var(--suave);font-size:1.05rem}.kits-sub b{color:var(--ameixa);font-weight:500}
+.seg.seg-kits{margin:4px 0 0;max-width:400px}
+.seg.seg-kits button{padding:9px 8px;font-size:.95rem}
+.planos-home{display:grid;gap:14px;align-items:start}
+@media (min-width:900px){.planos-home{grid-template-columns:1fr 1fr 1.35fr}}
+@media (max-width:899px){.plh-virada{order:-1}}
+.plh{display:grid;align-content:start;gap:6px;background:var(--superficie);border:1px solid var(--linha);border-radius:20px;padding:20px}
+.plh-nome{margin:0;font-size:1.3rem;line-height:1.2}.plh-nome span{color:var(--coral-texto);font-weight:600;white-space:nowrap}
+.plh-unico{margin:0;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;color:var(--suave)}
+.plh-lista{list-style:none;margin:8px 0 14px;padding:0;display:grid;gap:6px}
+.plh-lista li{display:flex;gap:9px;align-items:baseline;color:var(--ameixa)}
+.plh-lista li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--coral);transform:translateY(-2px)}
+.plh-btn{justify-self:start;align-self:end;margin-top:auto}
+.plh .btn.ghost{padding:10px 18px}
+.plh-virada{border:2px solid var(--coral);box-shadow:0 30px 50px -36px rgba(240,74,47,.8);background:var(--superficie);padding:22px;gap:8px}
+.plh-tag{justify-self:start;margin:0;background:var(--coral);color:var(--ameixa);font-family:var(--inst);font-weight:600;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:99px}
+.plh-capas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 2px;max-width:420px}
+.plh-capas figure{margin:0;display:grid;gap:6px}
+.plh-capas img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;background:var(--fundo-2);box-shadow:0 20px 30px -22px rgba(50,20,47,.6)}
+.plh-capas figure:first-child img{transform:rotate(-2deg)}.plh-capas figure:last-child img{transform:rotate(2deg)}
+.plh-capas figcaption{font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--suave);text-align:center}
+.plh-frase{margin:4px 0 2px;font-family:var(--inst);font-weight:500;font-size:clamp(1.3rem,5vw,1.6rem);line-height:1.15;letter-spacing:-.02em;color:var(--ameixa)}
+.plh-virada .plh-nome{font-size:1.45rem}
+.plh-virada .plh-btn{justify-self:stretch;justify-content:center}
+@media (min-width:520px){.plh-virada .plh-btn{justify-self:start}}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
