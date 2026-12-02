@@ -983,6 +983,132 @@ h3{font-weight:600;letter-spacing:-.01em}
 .plh-virada .plh-btn{justify-self:stretch;justify-content:center}
 @media (min-width:520px){.plh-virada .plh-btn{justify-self:start}}
 
+/* =====================================================================
+   REPAGINAÇÃO (03/12/2026): quem chega pelo link do WhatsApp, no celular.
+   Abertura com a galeria do público escolhido, folheador de carrossel,
+   comparação dos planos em 3 colunas, "Quem está por trás", barra de planos.
+   ===================================================================== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* abertura */
+.ab2 .ab-in{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"cab" "seg" "gal" "acoes";gap:14px;padding-block:16px 36px}
+@media (min-width:900px){.ab2 .ab-in{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-areas:"cab gal" "seg gal" "acoes gal";column-gap:40px;row-gap:20px;align-items:start;padding-block:40px 64px}}
+.ab2 .ab-cab{grid-area:cab}.ab2 .ab-seg{grid-area:seg}.ab2 .ab-gal{grid-area:gal;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.ab2 .ab-acoes{grid-area:acoes;display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin:0}
+.ab2 .ab-sub{max-width:36ch}
+.ab2 .seg{margin:0}
+.gl-oferta{margin:0;display:grid;gap:2px;font-size:.95rem;line-height:1.35;color:var(--suave)}
+.gl-oferta b{font-family:var(--inst);font-weight:600;font-size:1.12rem;color:var(--ameixa);letter-spacing:-.01em}
+.gl-dica{margin:0;font-size:.88rem;color:var(--suave)}
+/* faixa de capas: uma capa legível e parte da próxima */
+.gl-faixa{display:grid;grid-auto-flow:column;grid-auto-columns:min(64vw,250px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:-16px;padding:4px 16px 12px;scroll-padding-inline:16px}
+.gl-faixa::-webkit-scrollbar{display:none}
+.gl-faixa>*{scroll-snap-align:start;min-width:0}
+@media (min-width:900px){.ab2 .gl-faixa{grid-auto-columns:min(19vw,240px);margin-inline:0;padding-inline:0}}
+.gl-capa{display:grid;gap:4px;width:100%;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:var(--ameixa);font:inherit}
+.gl-img{position:relative;display:block;border-radius:8px;overflow:hidden;background:var(--fundo-2);box-shadow:0 18px 30px -22px rgba(50,20,47,.6),0 0 0 1px var(--linha)}
+.gl-img img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.gl-folhear{position:absolute;right:8px;bottom:8px;padding:5px 10px;border-radius:99px;background:rgba(251,247,236,.94);color:var(--ameixa);font-family:var(--inst);font-weight:500;font-size:.8rem;box-shadow:0 4px 14px -6px rgba(50,20,47,.5)}
+.gl-folhear::before{content:"";display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px;background:linear-gradient(var(--coral),var(--coral)) 0 0/4px 10px no-repeat,linear-gradient(var(--ameixa),var(--ameixa)) 5px 0/4px 10px no-repeat,linear-gradient(var(--ameixa),var(--ameixa)) 10px 0/4px 10px no-repeat;border-radius:1px}
+.gl-capa:hover .gl-img,.gl-capa:focus-visible .gl-img{box-shadow:0 18px 30px -22px rgba(50,20,47,.6),0 0 0 2px var(--coral)}
+.gl-nome{font-family:var(--inst);font-weight:500;font-size:1.02rem;line-height:1.25;margin-top:6px}
+.gl-sub{font-size:.86rem;color:var(--suave)}
+.gl-todos{display:grid;align-content:center;gap:4px;height:100%;min-height:160px;aspect-ratio:4/5;padding:18px;border-radius:8px;border:1.5px dashed #D6C9B4;color:var(--ameixa);text-decoration:none;font-family:var(--inst)}
+.gl-todos b{font-weight:500;font-size:1.15rem}.gl-todos span{color:var(--coral-texto)}
+.gal-faixa2{grid-auto-columns:min(44vw,220px);margin-bottom:8px}
+@media (min-width:900px){.gal-faixa2{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));overflow:visible;margin-inline:0;padding-inline:0}}
+.gal-faixa2 .gl-nome{font-size:.95rem}
+/* como funciona */
+.como-sec{display:grid;gap:18px;justify-items:start;padding-block:28px 40px}
+.como-sec .dm-passos{max-width:560px}
+/* quem está por trás */
+.quem-sec{display:grid;gap:22px;padding-block:40px 48px;border-top:1px solid var(--linha)}
+@media (min-width:860px){.quem-sec{grid-template-columns:1fr minmax(260px,320px);gap:64px;align-items:center}}
+.quem-sec .dm-tela{grid-area:auto}
+.quem-pessoa{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}
+.quem-pessoa:not(:has(img)){grid-template-columns:1fr}
+.quem-foto{width:84px;height:84px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--fundo),0 0 0 5px var(--coral)}
+.quem-p{margin:0;font-size:1.1rem;line-height:1.55;color:var(--ameixa);max-width:46ch}
+/* comparação dos planos: 3 colunas; no celular o rótulo de cada linha vai por cima dos 3 valores */
+.cmp{display:grid;gap:14px}
+.cmp-kit{margin:0;color:var(--suave);font-size:1rem}.cmp-kit b{color:var(--ameixa);font-weight:500}
+.cmp-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6px;background:var(--superficie);border:1px solid var(--linha);border-radius:20px;padding:8px}
+.cmp-cab{position:relative;display:grid;align-content:start;justify-items:center;gap:2px;padding:24px 4px 12px;border:0;border-radius:14px;background:transparent;cursor:pointer;text-align:center;font:inherit;color:var(--ameixa)}
+.cmp-cab.v{background:#FFE7E1}
+.cmp-cab.on{box-shadow:inset 0 0 0 2px var(--ameixa)}
+.cmp-tag{margin:0;font-family:var(--inst);font-weight:600;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--coral-texto)}
+.cmp-cab .cmp-tag{position:absolute;top:7px;left:0;right:0}
+.cmp-nome{font-family:var(--inst);font-weight:500;font-size:1rem;line-height:1.15}
+.cmp-preco{font-family:var(--inst);font-weight:600;font-size:1.05rem;color:var(--coral-texto)}
+.cmp-radio{width:20px;height:20px;margin-top:6px;border-radius:50%;border:2px solid #CDBFAE;background:var(--superficie)}
+.cmp-cab.on .cmp-radio{border-color:var(--ameixa);background:radial-gradient(circle,var(--ameixa) 0 5px,var(--superficie) 6px)}
+.cmp-rot{grid-column:1/-1;margin:12px 4px 2px;font-family:var(--inst);font-weight:600;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--suave)}
+.cmp-v{margin:0;padding:6px 4px;text-align:center;font-family:var(--inst);font-weight:500;font-size:1.15rem;line-height:1.2;color:var(--ameixa);border-radius:10px}
+.cmp-v.v{background:#FFE7E1}
+.cmp-v.nao{color:#B9AA98}
+.cmp-v.longo{font-size:.95rem}
+.cmp-cab .cmp-tag{white-space:nowrap}
+@media (min-width:700px){
+  .cmp-grade{grid-template-columns:minmax(150px,1.2fr) repeat(3,minmax(0,1fr));padding:10px 14px}
+  .cmp-cab:first-of-type{grid-column:2}
+  .cmp-rot{grid-column:1;margin:0;padding:12px 4px;align-self:center;border-top:1px solid var(--linha)}
+  .cmp-v{padding:12px 4px;border-top:1px solid var(--linha);border-radius:0}
+  .cmp-v.v{border-radius:0}
+}
+.rodape-empresa{display:flex;flex-wrap:wrap;gap:4px 18px;padding-block:0 14px;font-size:.88rem;color:var(--suave)}
+.cmp-todos{margin:0;font-size:.92rem;color:var(--suave)}
+.cmp-virada{display:grid;grid-template-columns:minmax(0,150px) 1fr;gap:16px;align-items:center;padding:16px;border-radius:20px;border:2px solid var(--coral);background:var(--superficie);box-shadow:0 30px 50px -40px rgba(240,74,47,.8)}
+.cmp-virada .plh-capas{gap:6px;margin:0}
+.cmp-virada .plh-capas figcaption{font-size:.66rem}
+.cmp-virada-txt{display:grid;gap:6px;justify-items:start}
+.cmp-frase{margin:0;font-family:var(--inst);font-weight:500;font-size:clamp(1.15rem,4.8vw,1.4rem);line-height:1.18;letter-spacing:-.015em;color:var(--ameixa)}
+.cmp-virada .hint{font-size:.86rem}
+@media (max-width:420px){.cmp-virada{grid-template-columns:1fr}.cmp-virada .plh-capas{max-width:260px}}
+.cmp-acao{display:grid;gap:8px}
+.cmp .pl-escolhido{white-space:normal;font-size:.95rem}
+.cmp-acesso{margin:0;font-size:.88rem;color:var(--suave)}
+.cv-folha .cmp{margin-top:12px}
+/* folheador */
+.fl{width:min(100%,560px);max-width:100%;max-height:100vh;max-height:100dvh;margin:auto auto 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));border:0;border-radius:22px 22px 0 0;background:var(--fundo);color:var(--ameixa);overflow:auto;overscroll-behavior:contain;display:grid;gap:12px}
+.fl:not([open]){display:none}
+@media (min-width:700px){.fl{margin:auto;border-radius:22px;max-height:94vh;padding:20px 22px}}
+.fl::backdrop{background:rgba(30,12,18,.55)}
+.fl[open]{animation:cv-sobe .3s cubic-bezier(.2,.8,.2,1)}
+.fl-cab{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.fl-t{font-size:1.3rem;line-height:1.15;margin-top:2px}
+.fl .carrossel{grid-auto-columns:86%}
+.fl-kit{margin:0;font-size:.95rem;line-height:1.45;color:var(--suave)}.fl-kit b{color:var(--ameixa);font-weight:600}
+.fl-acoes{display:grid;gap:8px}
+.fl-marca summary{cursor:pointer;font-family:var(--inst);font-weight:500;color:var(--ameixa);text-decoration:underline;text-decoration-color:var(--coral);text-underline-offset:4px}
+.fl-marca .campo{margin-top:8px}
+.fl-outros{display:grid;gap:6px}
+.fl-minis{display:grid;grid-auto-flow:column;grid-auto-columns:64px;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.fl-mini{padding:0;border:0;border-radius:5px;overflow:hidden;cursor:pointer;background:var(--fundo-2);box-shadow:0 0 0 1px var(--linha)}
+.fl-mini[aria-current="true"]{box-shadow:0 0 0 2px var(--coral)}
+.fl-mini img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+/* página da campanha */
+.camp-oferta{margin:0 0 14px;display:grid;gap:2px;font-size:.95rem;color:var(--suave)}
+.camp-oferta b{font-family:var(--inst);font-weight:600;font-size:1.08rem;color:var(--ameixa)}
+.camp-top .acoes{margin-top:14px}
+.amostras-sec{display:grid;gap:10px;padding-block:28px 8px}
+.amostras-sec .h2-sec{margin:0}
+.ak-dias{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:.88rem;color:var(--suave)}
+.ak-dias b{color:var(--ameixa);font-weight:500;margin-right:4px}
+.conv-gestao{margin-top:18px;font-size:.95rem;color:var(--suave)}
+/* barra fixa do celular: preço do kit e "Ver planos" */
+.barra-planos{display:none}
+@media (max-width:899px){
+  body[data-tela="campanha"]{padding-bottom:84px}
+  .barra-planos{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-radius:99px;background:rgba(255,253,248,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--linha);box-shadow:0 14px 30px -16px rgba(50,20,47,.5);transition:transform .25s,opacity .25s}
+  .barra-planos p{margin:0;font-size:.88rem;line-height:1.2;color:var(--ameixa)}.barra-planos b{font-weight:500}
+  .barra-planos.fora{transform:translateY(130%);opacity:0;pointer-events:none}
+}
+.planos-sec .pl-acao{position:static}
+.kit-chamada span{white-space:normal}
+.planos-sec{padding-bottom:12px}
+#kit-sec{padding-top:12px}
+.barra-planos p{display:grid}.barra-planos p span{font-size:.8rem;color:var(--suave)}
+.barra-planos .btn{white-space:nowrap;flex:none}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
@@ -1004,7 +1130,7 @@ h3{font-weight:600;letter-spacing:-.01em}
     </div>
     <nav class="rodape-nav" aria-label="Rodapé">
       <p class="rodape-t">Navegar</p>
-      <a href="#colecoes">Coleções</a><a href="#galeria">Modelos</a><a href="#gestao">Gestão mensal</a><a href="#area">Área da cliente</a>
+      <a href="#colecoes">Coleções</a><a href="#galeria">Modelos</a><a href="#quem-somos">Quem está por trás</a><a href="#gestao">Gestão mensal</a><a href="#area">Área da cliente</a>
     </nav>
     <div class="rodape-col">
       <p class="rodape-t">Coleção atual</p>
@@ -1012,6 +1138,7 @@ h3{font-weight:600;letter-spacing:-.01em}
       <p>Campanhas de Natal e Réveillon prontas para postar.</p>
     </div>
   </div>
+  <div class="wrap rodape-empresa" data-empresa hidden></div>
   <div class="wrap rodape-pe"><span>© 2026 POSTAGI</span><img src="assets/marca/postagi-a.png" width="240" height="240" alt="" aria-hidden="true"></div>
 </footer>
 <div class="toast" id="toast" role="status" hidden></div>
