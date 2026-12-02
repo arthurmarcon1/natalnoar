@@ -236,7 +236,7 @@ Ao final, entregue:
 - [x] Site preparado para a Cloudflare (Worker `natalnoar` + `postagi-previa`, `docs/cloudflare.md`) (01/12/2026)
 - [x] Nova página inicial publicada em postagi.com.br: capas em diagonal, "3 planos, a partir de R$ 89,90", comparação com Natal + Virada em destaque, vídeo na identidade POSTAGI (02/12/2026)
 - [x] As 10 coleções à venda, com kit completo (02/12/2026)
-- [ ] Compra de teste de R$ 1,00 no postagi.com.br; depois apagar `AMBIENTE` e `PRECO_TESTE_CENTAVOS` do Worker `natalnoar` para vender pelo preço normal
+- [x] Compra de teste no postagi.com.br aprovada (Pix, e-mail de acesso automático); `AMBIENTE` e `PRECO_TESTE_CENTAVOS` apagados, preços normais conferidos (02/12/2026). **Vendas abertas.**
 
 ### Pendências do Arthur para abrir as vendas
 - **Pagamento: InfinitePay (decidido em 30/11/2026, conta criada).** Teste na prévia da branch `pagamento-infinitepay` (variáveis só no ambiente Preview, R$ 1,00 por pedido com `PRECO_TESTE_CENTAVOS`); passo a passo em `docs/pagamento-infinitepay.md`. Nenhuma variável estava cadastrada na Vercel em 30/11/2026 (nem `ACESSO_SECRET`: a área da cliente não abre sem ele). O IPG do Sicredi continua no código como alternativa (inativo).
