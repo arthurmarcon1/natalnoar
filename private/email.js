@@ -1,9 +1,11 @@
 /* E-mail com o link de acesso, depois do pagamento confirmado.
-   - RESEND_API_KEY + EMAIL_REMETENTE ("Natal no Ar <acesso@seudominio.com.br>"): envia pelo Resend (API HTTP).
+   - RESEND_API_KEY + EMAIL_REMETENTE ("POSTAGI <acesso@postagi.com.br>"): envia pelo Resend (API HTTP).
      O Resend só entrega para qualquer destinatário com um domínio próprio verificado na conta.
    - EMAIL_SAIDA_DIR (só testes locais em Node): grava o e-mail como .json nessa pasta, sem enviar.
    - RESEND_API_BASE (só testes): troca o endereço da API do Resend por um simulador
      (tests/infinitepay-falso.mjs), usado no teste com o simulador da Cloudflare.
+   - FOTO DO REMETENTE (a bolinha ao lado do nome na caixa de entrada): não vem do e-mail. No Gmail, aparece a foto
+     da Conta Google de acesso@postagi.com.br; no Apple Mail e em outros, a do BIMI (pago no Gmail: certificado VMC).
    - Sem nada configurado: não envia e avisa ({ enviado: false }); a página de retorno oferece "Reenviar".
    ENVIO ÚNICO: com uma `chave`, o mesmo e-mail não sai duas vezes. No Resend, a chave vai no cabeçalho
    Idempotency-Key (vale 24 horas: o Resend devolve a mesma resposta sem enviar de novo). Na pasta local,
@@ -25,15 +27,24 @@ ${link}
 
 Dica: abra no celular que você vai usar para postar. As suas edições ficam salvas nesse aparelho.
 ${ajuda ? `\nPrecisa de ajuda? Fale com a gente no WhatsApp: ${ajuda}\n` : ""}
-Natal no Ar`;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1A1013;line-height:1.5">
-  <p style="font-size:13px;color:#B3122E;font-weight:bold;letter-spacing:.06em">✦ NATAL NO AR</p>
+POSTAGI · Natal no Ar`;
+  // identidade POSTAGI: creme, ameixa, coral; o "A" com a seta no topo (imagem do próprio site, endereço absoluto)
+  let base = ""; try { base = new URL(link).origin; } catch {}
+  const logo = base ? `<img src="${esc(base)}/assets/marca/icone-192.png" width="56" height="56" alt="POSTAGI" style="display:block;border:0;border-radius:14px">` : "";
+  const html = `<div style="background:#FBF7EC;padding:28px 16px">
+<div style="font-family:Jost,Arial,sans-serif;max-width:520px;margin:auto;color:#32142F;line-height:1.5;background:#FFFFFF;border-radius:22px;padding:28px 24px">
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr>
+    <td style="padding-right:12px">${logo}</td>
+    <td style="vertical-align:middle;color:#32142F"><div style="font-size:20px;color:#32142F;font-weight:bold;letter-spacing:.08em">POSTAGI</div><div style="font-family:Georgia,serif;font-style:italic;font-weight:bold;font-size:14px;color:#8C1D2F"><span style="color:#2E5E4E">✦</span> Natal no Ar</div></td>
+  </tr></table>
   <h1 style="font-size:24px;margin:0 0 8px">Seu kit está liberado</h1>
-  <p>O pagamento foi confirmado. Coleção <b>${esc(campanha)}</b>, plano <b>${esc(plano)}</b>.</p>
-  <p style="margin:24px 0"><a href="${esc(link)}" style="background:#B3122E;color:#fff;text-decoration:none;font-weight:bold;padding:14px 22px;border-radius:999px;display:inline-block">Abrir minha campanha</a></p>
-  <p style="font-size:14px;color:#5E4B50">Guarde este e-mail: ele é o seu acesso. Abra no celular que você vai usar para postar.</p>
-  <p style="font-size:12px;color:#5E4B50;word-break:break-all">Se o botão não abrir, copie este link: ${esc(link)}</p>
-  ${ajuda ? `<p style="font-size:14px">Precisa de ajuda? <a href="${esc(ajuda)}">Fale com a gente no WhatsApp</a>.</p>` : ""}
+  <p style="margin:0 0 4px">O pagamento foi confirmado. Coleção <b>${esc(campanha)}</b>, plano <b>${esc(plano)}</b>.</p>
+  <p style="margin:24px 0"><a href="${esc(link)}" style="background:#FF593F;color:#32142F;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px;display:inline-block">Abrir minha campanha ↗</a></p>
+  <p style="font-size:14px;color:#5A4458">Guarde este e-mail: ele é o seu acesso. Abra no celular que você vai usar para postar.</p>
+  <p style="font-size:12px;color:#5A4458;word-break:break-all">Se o botão não abrir, copie este link: ${esc(link)}</p>
+  ${ajuda ? `<p style="font-size:14px">Precisa de ajuda? <a href="${esc(ajuda)}" style="color:#CC3B22">Fale com a gente no WhatsApp</a>.</p>` : ""}
+</div>
+<p style="font-family:Arial,sans-serif;font-size:12px;color:#5A4458;text-align:center;margin:16px 0 0">POSTAGI · ${base ? esc(base.replace(/^https?:\/\//, "")) : "postagi.com.br"}</p>
 </div>`;
   return { para, assunto, texto, html };
 }

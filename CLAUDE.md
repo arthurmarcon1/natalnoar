@@ -267,7 +267,8 @@ Ao final, entregue:
   - `cloudflare/worker.js` roda as funções de `api/` sem mudanças (adaptador req/res); `wrangler.jsonc` serve `public/` e só manda `/api/*` ao Worker (`run_worker_first`). `private/` entra no pacote e nunca é servido.
   - Publicação: a Cloudflare puxa a `main` do GitHub e roda `npx wrangler deploy --env=""`. Segredos no painel (Settings → Variables and Secrets).
   - Testes: `tests/cloudflare.test.mjs` (no `npm test`); `npx wrangler dev` + `tests/navegador/*.mjs` (compra com `RESEND_API_BASE` no Resend falso de `tests/infinitepay-falso.mjs`).
-- **Vercel (antiga, continua no ar até a troca):** https://natal-no-ar.vercel.app (branch `main`).
+- **Vercel (desligada em 02/12/2026):** https://natal-no-ar.vercel.app só redireciona para https://postagi.com.br (`vercel.json`, redirecionamento permanente; links antigos com `#acesso=` continuam abrindo). O projeto ainda recebe a `main`; pode ser apagado no painel da Vercel.
+- **E-mail de acesso:** identidade POSTAGI com o "A" e a seta no topo (`assets/marca/icone-192.png`, carregado do próprio site). A foto do remetente na caixa de entrada não vem do e-mail: ver a explicação em `private/email.js`.
 - **Repositório:** https://github.com/arthurmarcon1/natalnoar (público).
 - **Vercel:** projeto `natal-no-ar` (time `arthur-marcon-s-projects`), preset "Other", site estático sem build, repositório conectado.
   - Push em `main` → produção. Push em outra branch → deploy de prévia (as URLs de prévia pedem login na Vercel).
