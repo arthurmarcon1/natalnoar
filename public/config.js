@@ -82,17 +82,25 @@ export const SITE = {
   mensagemGestao: "Olá, equipe POSTAGI! Vi o Natal no Ar e quero conversar sobre gestão mensal de conteúdo.",
   saudacao: "Olá, equipe POSTAGI!",
 
-  /* "Quem está por trás da POSTAGI" (página inicial, entre a galeria e os planos; link no rodapé).
-     foto: retrato real (ex.: "assets/equipe/eduarda.jpg"); vazio = a seção aparece sem foto.
-     videoVertical: vídeo 9:16 mostrando uma campanha com uma foto da Chili ({ src, poster, descricao });
-     vazio = aparece o vídeo do editor (videoTutorial). */
+  /* "Quem está por trás da POSTAGI" (página inicial, depois do convite à demonstração; link no rodapé e no menu).
+     chamada + botao: o que aparece antes de abrir; texto: os parágrafos da apresentação completa.
+     foto: retrato real (ex.: "assets/equipe/eduarda.jpg"); vazio = a seção fica só com tipografia. */
   quemSomos: {
     titulo: "Quem está por trás da POSTAGI",
-    texto: "Sou a Eduarda, criadora da POSTAGI. Trabalho com marketing e estudo Marketing na PUC. Criei o Natal no Ar para ajudar lojistas e profissionais a planejar o que publicar durante as festas e adaptar cada campanha à identidade do seu negócio.",
+    chamada: "Sou Eduarda, criadora da POSTAGI.",
+    botao: "Conheça a Eduarda",
+    texto: [
+      "Sou Eduarda, criadora da POSTAGI. Trabalho com marketing e curso Marketing na PUC. Na Chili, a loja da minha família, acompanho de perto a rotina de quem precisa conciliar o atendimento aos clientes com a comunicação da marca, especialmente em dezembro.",
+      "Essa experiência inspirou o Natal no Ar. Criei as campanhas para que lojistas e profissionais possam abrir o calendário, saber o que publicar naquele dia e adaptar cada peça com suas fotos e suas palavras. A ideia é facilitar o planejamento e preservar o que torna cada negócio reconhecível para seus clientes."
+    ],
     nome: "Eduarda",
-    foto: "",
-    videoVertical: null
+    cargo: "Criadora da POSTAGI",
+    foto: ""
   },
+  /* Página "Como fica com a sua foto?" (#demonstracao): o vídeo é o videoTutorial.
+     chiliOriginal / chiliPost: a foto original da Chili e o post pronto feito com ela (aparecem lado a lado
+     só quando os dois estiverem preenchidos, ex.: "assets/demo/chili-original.jpg"). */
+  demonstracao: { chiliOriginal: "", chiliPost: "" },
   /* Dados comerciais do rodapé: só aparecem os campos preenchidos e confirmados. */
   empresa: { razaoSocial: "", cnpj: "", email: "", whatsapp: "" },
 

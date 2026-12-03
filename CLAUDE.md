@@ -239,6 +239,7 @@ Ao final, entregue:
 - [x] Compra de teste no postagi.com.br aprovada (Pix, e-mail de acesso automático); `AMBIENTE` e `PRECO_TESTE_CENTAVOS` apagados, preços normais conferidos (02/12/2026). **Vendas abertas.**
 
 - [x] Repaginação para quem chega pelo WhatsApp no celular (branch `repaginacao`, prévia na Cloudflare; aguardando revisão antes do domínio oficial) (03/12/2026)
+- [x] Direção "papel + leque": capas em leque na abertura, "Escolha pelo seu negócio", demonstração em página própria, Quem está por trás com "Conheça a Eduarda" (branch `repaginacao`, aguardando revisão) (03/12/2026)
 
 ### Pendências do Arthur para abrir as vendas
 - **Pagamento: InfinitePay (decidido em 30/11/2026, conta criada).** Teste na prévia da branch `pagamento-infinitepay` (variáveis só no ambiente Preview, R$ 1,00 por pedido com `PRECO_TESTE_CENTAVOS`); passo a passo em `docs/pagamento-infinitepay.md`. Nenhuma variável estava cadastrada na Vercel em 30/11/2026 (nem `ACESSO_SECRET`: a área da cliente não abre sem ele). O IPG do Sicredi continua no código como alternativa (inativo).
@@ -305,6 +306,17 @@ Ao final, entregue:
 - **Área:** abas Calendário · Carrosséis · Reels · Stories · Mensagens (quebram linha, nada cortado). Calendário: cada dia é um `<details>`, o próximo não postado vem aberto; peça com "Editar e baixar", "Ver o roteiro" ou "Copiar mensagem"; "Postei o Dia N" (`nna-feitos:<coleção>:<calendário>`). Outras abas têm "← Voltar ao calendário".
 - **Contato pendente:** `whatsappVendas` e `contatoGestao` vazios até o número ser confirmado (o antigo `555599408766` tinha 8 dígitos depois do DDD). Mensagens começam com "Olá, equipe POSTAGI!". Rodapé mostra `SITE.empresa` só com campos preenchidos.
 - **Testes de navegador:** `vitrine.mjs` (reescrito), `troca-foto.mjs` (inclui o teclado aberto: 390 × 460), `estudio.mjs`, `kit.mjs`, `compra.mjs`, `compra-ipg.mjs`. Playwright fora do projeto (link `node_modules` local, não versionado).
+
+## Direção "papel + leque" (03/12/2026, branch `repaginacao`): vale por cima das seções de página inicial acima
+- **Cabeçalho:** marca, "✦ Natal no Ar" e **Menu** (no celular abre uma lista: Campanhas, Todos os modelos, Demonstração, Quem está por trás, Gestão mensal, Área da cliente; no computador os links ficam à vista). `fecharMenu` em `render`.
+- **Abertura (`.ab3`):** chamada exata → **leque** (`LEQUE` em `app.js`: 5 capas aprovadas de Presentes por orçamento, "É a cara dela." à frente; 3 à vista) → uma frase → **Ver campanhas para meu negócio ↓** (`#negocio`) → "Kits a partir de R$ 89,90 · pagamento único". `montarLeque`: entrada breve (as capas saem juntas e abrem), deslizar ou tocar numa capa de lado traz ela à frente, tocar na da frente abre o folheador. Movimento reduzido: sem entrada.
+- **Escolha pelo seu negócio (`#negocio`, também `#campanhas`/`#colecoes`):** abas Tenho uma loja / Presto serviços e a galeria do público (`galeriaInicio`). Ao abrir o folheador na página inicial o endereço vira `#negocio` (o botão voltar retorna à galeria); a posição da faixa fica em `nna-faixa` (sessão), a coleção em `nna-colecao`, o público em `nna-publico`. Os planos da página inicial e o convite usam a última coleção aberta do público (`colecaoDoInicio`).
+- **Folheador:** "O que vem no kit <coleção>" com as quantidades reais (5 a 11 carrosséis…), **Testar com minha foto**, **Comparar os 3 planos** (abre a campanha nos planos), "Ver o kit por dentro" e "Ver demonstração".
+- **Convite "Como fica com a sua foto?"** (`#demonstracao-convite`): capa do vídeo + **Ver demonstração** → `#demonstracao/<coleção>[/<carrossel>]`.
+- **Página da demonstração (`viewDemonstracao`):** volta para a campanha; **Testar com minha foto** já na abertura (abre no 1º produto/serviço); "Assistir" (vídeo `SITE.videoTutorial`, capa da gravação, toca ao toque, legendas pelo campo `legendas`); `SITE.demonstracao.chiliOriginal`/`chiliPost` mostram a foto da Chili ao lado do post (só com os dois preenchidos); "Ver o passo a passo" abre 3 passos com capturas reais do editor (`public/assets/demo/passo-*.jpg`, `PASSOS_DEMO`; para refazer: `#testar/presentes-por-orcamento`, foto `12-colar.jpg`, 390 px, 2×); atalho "Voltar à campanha e ver os planos".
+- **Quem está por trás da POSTAGI (`#quem-somos`):** título exato, chamada + **Conheça a Eduarda** (abre o texto completo de `SITE.quemSomos.texto`, assinatura "Eduarda · Criadora da POSTAGI"). Só tipografia; `quemSomos.foto` põe o retrato ao lado. Rodapé e menu abrem a apresentação já aberta.
+- **Ordem da página inicial:** abertura → Escolha pelo seu negócio → Como fica com a sua foto? → Quem está por trás → Escolha seu kit (planos) → Coleções → Gestão mensal.
+- **Testes:** `tests/navegador/vitrine.mjs` (reescrito para este percurso). Capturas e gravação de 30 s: `docs/capturas/leque/`.
 
 ## Página inicial (03/12/2026): 3 planos desde a primeira tela, Natal + Virada em destaque
 Ordem: abertura → "Como funciona" (vídeo + 3 passos) → **Escolha seu kit de Natal** (comparação dos 3 planos) → "Todas as campanhas" (galeria) → Coleções POSTAGI → gestão mensal.

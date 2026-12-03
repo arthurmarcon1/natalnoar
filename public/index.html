@@ -1184,6 +1184,150 @@ h3{font-weight:600;letter-spacing:-.01em}
 .area-corpo{padding-top:18px}
 .cal-lista{grid-template-columns:minmax(0,1fr)}.cal-dia{min-width:0}
 
+/* =====================================================================
+   DIREÇÃO "PAPEL + LEQUE" (03/12/2026): cabeçalho enxuto, capas em leque,
+   "Escolha pelo seu negócio", convite à demonstração, Quem está por trás.
+   ===================================================================== */
+/* cabeçalho: marca, "Natal no Ar" e Menu */
+.topo .wrap{position:relative;gap:14px}
+.topo-natal{margin-left:auto;font-family:var(--natal-serif);font-style:italic;font-weight:700;font-variation-settings:"SOFT" 100,"WONK" 0;font-size:1.02rem;color:var(--natal);text-decoration:none;white-space:nowrap}
+.topo-natal span{color:var(--pinheiro);font-style:normal}
+.menu-bt{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border:1.5px solid var(--linha);border-radius:99px;background:var(--superficie);color:var(--ameixa);font-family:var(--inst);font-weight:500;font-size:.95rem;cursor:pointer}
+.menu-ic{width:14px;height:10px;background:linear-gradient(var(--ameixa),var(--ameixa)) 0 0/100% 2px no-repeat,linear-gradient(var(--ameixa),var(--ameixa)) 0 4px/100% 2px no-repeat,linear-gradient(var(--ameixa),var(--ameixa)) 0 8px/100% 2px no-repeat}
+.menu-bt[aria-expanded="true"]{border-color:var(--ameixa)}
+@media (max-width:899px){
+  .topo .menu{display:none;position:absolute;right:12px;top:calc(100% + 6px);z-index:30;min-width:240px;padding:8px;border-radius:18px;background:var(--superficie);border:1px solid var(--linha);box-shadow:0 24px 40px -20px rgba(50,20,47,.45)}
+  body.menu-aberto .topo .menu{display:grid;gap:2px}
+  .topo .menu a{padding:12px 14px;font-size:1.04rem;border-radius:12px}
+  .topo .menu a::after{display:none}
+  .topo .menu a.on{color:var(--coral-texto)}
+  .topo .menu a:hover{background:var(--fundo-2)!important}
+}
+@media (min-width:900px){.menu-bt{display:none}.topo-natal{margin-left:0;margin-right:auto}}
+@media (max-width:359px){.topo-natal{display:none}.menu-bt{margin-left:auto}}
+
+/* abertura: chamada, capas em leque, uma ação */
+.ab3{overflow:clip;border-bottom:0}
+.ab3 .ab-in{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"cab" "leque" "acao";gap:6px;padding-block:18px 30px}
+.ab3 .ab-cab{grid-area:cab}.ab3 .ab-leque{grid-area:leque;min-width:0}.ab3 .ab-acao{grid-area:acao;display:grid;gap:12px;justify-items:start}
+.ab3 .ab-big{font-size:clamp(2.6rem,12vw,3.4rem)}
+.ab3 .ab-sub{margin:0;max-width:34ch;font-size:1.02rem}
+.ab3 .btn.grande{width:100%;max-width:420px;justify-content:space-between}
+.btn.grande.baixo::after,.ab3 .btn.grande::after{display:none}
+.seta-baixo{font-size:1.15em;line-height:1}
+.ab-oferta{display:block;padding:0;border:0;width:auto;margin:-2px 0 0;font-family:var(--inst);font-weight:500;font-size:.95rem;color:var(--ameixa)}
+@media (min-width:900px){
+  .ab3 .ab-in{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-areas:"cab leque" "acao leque";column-gap:48px;row-gap:28px;align-items:end;padding-block:56px 72px}
+  .ab3 .ab-acao{align-self:start}
+  .ab3 .ab-big{font-size:clamp(3.6rem,5.6vw,5.2rem)}
+}
+/* o leque */
+.lq{--lw:min(57vw,300px);--dx:min(25vw,190px);position:relative;height:calc(var(--lw) * 1.25 + 40px);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+@media (min-width:900px){.lq{--lw:min(25vw,320px);--dx:min(13vw,180px)}}
+.lq-capa{position:absolute;left:50%;top:8px;width:var(--lw);padding:0;border:0;background:var(--fundo-2);border-radius:6px;cursor:pointer;transform-origin:50% 100%;
+  transform:translateX(-50%) translateX(calc(var(--d,0) * var(--dx))) rotate(calc(var(--d,0) * 7deg)) translateY(var(--y,0)) scale(var(--s,1));
+  box-shadow:0 26px 40px -24px rgba(50,20,47,.6),0 0 0 1px rgba(50,20,47,.06);transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .35s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
+.lq-capa img{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:6px;pointer-events:none}
+.lq-capa[data-pos="frente"]{z-index:3;--s:1}
+.lq-capa[data-pos="lado"]{z-index:2;--s:.84;--y:14px}
+.lq-capa[data-pos="fora"]{z-index:1;--s:.7;--y:24px;opacity:0;pointer-events:none}
+.lq-capa[data-pos="frente"]:focus-visible{outline:3px solid var(--coral);outline-offset:4px}
+.lq.junto .lq-capa{transform:translateX(-50%) translateY(18px) scale(.92);transition:none}
+.lq.junto .lq-capa[data-pos="fora"]{opacity:0}
+.lq-dica{margin:0;text-align:center;font-size:.84rem;color:var(--suave)}
+
+/* Escolha pelo seu negócio */
+.neg-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-block:34px 30px;border-top:1px solid var(--linha);scroll-margin-top:70px}
+.neg-t{margin:0;font-family:var(--inst);font-weight:500;font-size:clamp(2rem,8.6vw,2.9rem);line-height:1.02;letter-spacing:-.035em;color:var(--ameixa)}
+.neg-t em{display:block;font-style:italic;color:var(--ameixa)}
+.seg.seg-abas{display:flex;gap:26px;margin:4px 0 2px;max-width:none;border-bottom:1px solid var(--linha)}
+.seg-abas button{flex:none;padding:10px 0 9px;margin-bottom:-1px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none!important;box-shadow:none!important;font-size:1.06rem;font-weight:500;color:var(--suave)}
+.seg-abas button[aria-checked="true"]{border-bottom-color:var(--coral);color:var(--ameixa);font-weight:600}
+.seg-abas button:active{transform:none}
+.neg-sec .gl-faixa{grid-auto-columns:min(66vw,270px)}
+@media (min-width:900px){.neg-sec .gl-faixa{grid-auto-columns:min(22vw,260px);margin-inline:0;padding-inline:0}}
+
+/* convite: Como fica com a sua foto? */
+.dc-sec{padding-block:6px 34px}
+.dc{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;padding:14px;border-radius:22px;background:var(--fundo-2);border:1px solid var(--linha)}
+@media (min-width:700px){.dc{grid-template-columns:150px minmax(0,1fr);gap:28px;padding:20px 24px;max-width:760px}}
+.dc-img{position:relative;display:block;border-radius:12px;overflow:hidden;box-shadow:0 16px 26px -18px rgba(50,20,47,.6)}
+.dc-img img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+.dc-play{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--ameixa)}
+.dc-play::after{content:"";position:absolute;left:15px;top:12px;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent var(--fundo)}
+.dc-txt{display:grid;gap:8px;justify-items:start}
+.dc-t{margin:0;font-family:var(--inst);font-weight:500;font-size:clamp(1.35rem,5.8vw,1.9rem);line-height:1.08;letter-spacing:-.025em;color:var(--ameixa)}
+.dc-t em{font-style:italic}
+.dc-txt p{margin:0;font-size:.95rem;line-height:1.45;color:var(--suave)}
+.dc-txt .btn{min-height:46px;padding:10px 18px}
+
+/* Quem está por trás da POSTAGI: só tipografia até chegar o retrato */
+.quem-sec{display:block;padding-block:38px 40px;border-top:1px solid var(--linha);scroll-margin-top:70px}
+.quem-eyebrow{margin:0 0 6px;font-family:var(--inst);font-weight:600;font-size:.74rem;letter-spacing:.18em;color:var(--coral-texto)}
+.quem-t{margin:0 0 14px;font-family:var(--inst);font-weight:500;font-size:clamp(1.9rem,8vw,2.7rem);line-height:1.04;letter-spacing:-.035em;color:var(--ameixa);max-width:16ch}
+.quem-d summary{list-style:none;cursor:pointer;display:grid;gap:10px;justify-items:start}
+.quem-d summary::-webkit-details-marker{display:none}
+.quem-chamada{font-family:var(--inst);font-style:italic;font-weight:400;font-size:clamp(1.25rem,5.4vw,1.6rem);line-height:1.3;color:var(--ameixa)}
+.quem-d[open] .quem-chamada{display:none}
+.quem-abrir{font-family:var(--inst);font-weight:500;font-size:1.02rem;color:var(--ameixa);padding:4px 0;border-bottom:2px solid var(--coral)}
+.quem-d[open] .quem-abrir{display:none}
+.quem-fechar{display:none;font-family:var(--inst);font-weight:500;font-size:.9rem;color:var(--suave)}
+.quem-d[open] summary{justify-items:end;margin:-6px 0 6px}
+.quem-d[open] .quem-fechar{display:inline}
+.quem-corpo{display:grid;gap:18px;margin-top:4px}
+.quem-sec.com-foto .quem-corpo{grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.quem-sec.com-foto .quem-corpo{grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:40px;align-items:start}}
+.quem-foto{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:18px;box-shadow:none}
+.quem-texto{max-width:60ch;padding-left:18px;border-left:3px solid var(--coral)}
+.quem-texto p{margin:0 0 14px;font-size:1.06rem;line-height:1.6;color:var(--ameixa)}
+.quem-texto p:first-child{font-size:clamp(1.18rem,4.8vw,1.35rem);line-height:1.45}
+.quem-ass{display:grid;gap:0;margin:6px 0 0!important;font-size:.9rem!important;color:var(--suave)!important}
+.quem-ass span{font-family:var(--natal-serif);font-style:italic;font-weight:700;font-size:1.5rem;color:var(--natal);font-variation-settings:"SOFT" 100,"WONK" 0;line-height:1.1}
+.quem-d[open] .quem-corpo{animation:quem-abre .35s ease-out}
+@keyframes quem-abre{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* folheador: o que vem no kit */
+.fl-vem{padding:12px 14px;border-radius:16px;background:var(--fundo-2)}
+.fl-vem-t{margin:0 0 6px;font-family:var(--inst);font-weight:600;font-size:.95rem;color:var(--ameixa)}
+.fl-vem-l{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:.92rem;color:var(--suave)}
+.fl-vem-l b{color:var(--ameixa);font-weight:600}
+.fl-links{display:flex;flex-wrap:wrap;gap:6px 20px;margin:2px 0 0}
+.fl-links a{font-family:var(--inst);font-weight:500;color:var(--ameixa);text-decoration:underline;text-decoration-color:var(--coral);text-underline-offset:4px}
+
+/* página da demonstração */
+.dm-pag{padding-bottom:10px}
+.dm-h1{font-family:var(--inst);font-weight:500;font-size:clamp(2.2rem,10vw,3.4rem);line-height:1;letter-spacing:-.04em;margin:6px 0 8px}
+.dm-h1 em{font-style:italic;color:var(--coral-forte)}
+.dm-exp{display:grid;gap:8px;justify-items:start;margin-top:16px;padding:16px;border-radius:20px;background:var(--fundo-2)}
+.dm-exp .btn{width:100%;max-width:420px}
+.dm-exp .hint{margin:0}
+.dm-ir{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.dm-ir a{padding:8px 14px;border-radius:99px;border:1.5px solid var(--linha);background:var(--superficie);font-family:var(--inst);font-weight:500;font-size:.95rem;color:var(--ameixa);text-decoration:none}
+.dm-ir a:hover{border-color:var(--ameixa)}
+.dm-sec{padding-block:24px 8px;scroll-margin-top:16px}
+.dm-video{display:grid;gap:10px;justify-items:center}
+.dm-video{grid-template-columns:minmax(0,1fr)}
+.dm-video .dm-tela{grid-area:auto;width:min(72vw,320px)}
+.dm-video .hint{margin:0;text-align:center;max-width:36ch}
+.dm-chili{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.dm-chili figure{margin:0;display:grid;gap:6px}.dm-chili img{width:100%;height:auto;border-radius:12px}
+.dm-chili figcaption{font-size:.88rem;color:var(--suave)}
+.dm-manual{border:1px solid var(--linha);border-radius:20px;background:var(--superficie);padding:0 16px}
+.dm-manual summary{list-style:none;cursor:pointer;display:grid;gap:2px;padding:16px 28px 16px 0;position:relative}
+.dm-manual summary::-webkit-details-marker{display:none}
+.dm-manual summary>span:first-child{font-family:var(--inst);font-weight:500;font-size:1.2rem;color:var(--ameixa)}
+.dm-manual summary::after{content:"+";position:absolute;right:2px;top:14px;font-size:1.5rem;line-height:1;color:var(--coral-texto)}
+.dm-manual[open] summary::after{content:"−"}
+.dm-manual-sub{font-size:.9rem;color:var(--suave)}
+.dm-passos3{list-style:none;margin:0;padding:0 0 16px;display:grid;gap:26px}
+.dm-passos3 li{display:grid;gap:12px}
+.dm-passos3 figure{margin:0;justify-self:center;width:min(100%,320px)}
+.dm-passos3 img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--linha);box-shadow:0 20px 30px -24px rgba(50,20,47,.5)}
+.dm-passos3 h3{margin:2px 0 4px;font-family:var(--inst);font-weight:500;font-size:1.2rem;color:var(--ameixa)}
+.dm-passos3 p{margin:0;line-height:1.5;color:var(--ameixa)}
+@media (min-width:760px){.dm-passos3 li{grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:center}}
+.dm-fim{display:grid;gap:10px;margin-top:22px;max-width:460px}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
@@ -1193,7 +1337,9 @@ h3{font-weight:600;letter-spacing:-.01em}
 <header class="topo">
   <div class="wrap">
     <a class="marca" href="#inicio" aria-label="POSTAGI, página inicial"><img src="assets/marca/postagi.png" width="720" height="180" alt="POSTAGI"></a>
-    <nav class="menu" aria-label="Menu"><a href="#colecoes">Coleções</a><a href="#galeria">Modelos</a><a href="#gestao">Gestão<span class="menu-longo"> mensal</span></a></nav>
+    <a class="topo-natal" href="#negocio"><span aria-hidden="true">✦</span> Natal no Ar</a>
+    <button type="button" class="menu-bt" aria-expanded="false" aria-controls="menu" data-menu-bt><span class="menu-ic" aria-hidden="true"></span>Menu</button>
+    <nav class="menu" id="menu" aria-label="Menu"><a href="#negocio">Campanhas</a><a href="#galeria">Todos os modelos</a><a href="#demonstracao">Demonstração</a><a href="#quem-somos">Quem está por trás</a><a href="#gestao">Gestão mensal</a><a href="#area">Área da cliente</a></nav>
   </div>
 </header>
 <main id="app"></main>
@@ -1205,11 +1351,11 @@ h3{font-weight:600;letter-spacing:-.01em}
     </div>
     <nav class="rodape-nav" aria-label="Rodapé">
       <p class="rodape-t">Navegar</p>
-      <a href="#colecoes">Coleções</a><a href="#galeria">Modelos</a><a href="#quem-somos">Quem está por trás</a><a href="#gestao">Gestão mensal</a><a href="#area">Área da cliente</a>
+      <a href="#negocio">Campanhas</a><a href="#galeria">Todos os modelos</a><a href="#demonstracao">Demonstração</a><a href="#quem-somos">Quem está por trás da POSTAGI</a><a href="#gestao">Gestão mensal</a><a href="#area">Área da cliente</a>
     </nav>
     <div class="rodape-col">
       <p class="rodape-t">Coleção atual</p>
-      <a href="#campanhas" class="rodape-natal"><span aria-hidden="true">✦</span> Natal no Ar</a>
+      <a href="#negocio" class="rodape-natal"><span aria-hidden="true">✦</span> Natal no Ar</a>
       <p>Campanhas de Natal e Réveillon prontas para postar.</p>
     </div>
   </div>

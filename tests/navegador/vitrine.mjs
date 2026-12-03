@@ -1,9 +1,10 @@
 // Vitrine no celular (390 × 844) e no computador: quem chega pelo link do WhatsApp. Uso:
 //   ACESSO_SECRET=<32+> ADMIN_TOKEN=b node tests/servidor.mjs 8767
 //   URL=http://localhost:8767/ node vitrine.mjs <pasta-de-saída>
-// Percurso: chamada → público → galeria (folhear um carrossel, preço do kit inteiro) → trocar o público →
-// coleção → voltar (público e coleção preservados) → Quem está por trás → planos em 3 colunas → Natal + Virada →
-// página da campanha (exemplos reais, barra de planos) → revisão do pedido.
+// Percurso: chamada e capas em leque → “Ver campanhas para meu negócio” → público → galeria (folhear, o que vem
+// no kit, preço do kit inteiro) → trocar o público → coleção → voltar (público, coleção e posição preservados) →
+// convite e página da demonstração (vídeo, manual, Testar com minha foto) → Quem está por trás → planos em 3
+// colunas → Natal + Virada → página da campanha (exemplos reais, barra de planos) → revisão do pedido.
 import { chromium } from "playwright";
 const URL = process.env.URL, out = process.argv[2] || ".";
 let fails = 0;
@@ -29,61 +30,127 @@ const { SITE } = await import("../../public/config.js");
 
 /* ===== celular ===== */
 let { ctx, page } = await novo();
-await page.goto(URL); await w(page, 2200);
+await page.goto(URL); await w(page, 2400);
+// primeira tela: chamada, capas em leque e uma ação
 ok(await page.locator(".ab-h1").innerText().then(t => t.replace(/\s+/g, " ") === "Fim de ano corrido? Seu conteúdo vem pronto.") && await page.locator(".ab-h1 em").innerText() === "vem pronto.", "chamada exata, só “vem pronto.” em itálico");
-ok(/personaliza com suas fotos e sua marca/.test(await page.locator(".ab-sub").innerText()), "uma frase diz o que é: campanhas para redes sociais personalizadas com fotos e marca");
-ok(await page.locator(".ab [data-seg]").allInnerTexts().then(t => t.join("|") === "Tenho uma loja|Presto serviços"), "público: “Tenho uma loja” e “Presto serviços”");
-ok(await naPrimeiraTela(page, ".ab .seg") && await naPrimeiraTela(page, ".gl-oferta b"), "primeira tela: público e “Kits a partir de R$ 89,90 · pagamento único”");
-ok((await page.locator(".gl-oferta b").innerText()) === "Kits a partir de R$ 89,90 · pagamento único", "preço do kit, não de um carrossel");
+const lq = await page.locator("[data-lq]").evaluateAll(bs => bs.map(b => { const r = b.getBoundingClientRect(), i = b.querySelector("img"); return { id: i.dataset.capaCarr.split(":")[1], pos: b.dataset.pos, l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, ok: i.naturalWidth > 0 }; }));
+const vis = lq.filter(c => c.pos !== "fora");
+ok(vis.length === 3 && lq.find(c => c.pos === "frente").id === "cara-dela", "três capas em leque, “É a cara dela.” à frente");
+ok(vis.every(c => c.ok && c.t >= 0 && c.b <= 844), "as capas reais aparecem já na primeira tela");
+ok(Math.max(...vis.map(c => c.r)) - Math.min(...vis.map(c => c.l)) >= 340 && lq.find(c => c.pos === "frente").w >= 200, `o leque ocupa a largura do celular (capa da frente com ${Math.round(lq.find(c => c.pos === "frente").w)} px)`);
+ok(await page.locator(".ab3 .btn").count() === 1 && /Ver campanhas para meu negócio/.test(await page.locator(".ab3 .btn").innerText()) && await naPrimeiraTela(page, ".ab3 .btn"), "uma ação principal: “Ver campanhas para meu negócio”, sem rolar");
+ok((await page.locator(".ab-oferta").innerText()) === "Kits a partir de R$ 89,90 · pagamento único" && await naPrimeiraTela(page, ".ab-oferta"), "perto dela: “Kits a partir de R$ 89,90 · pagamento único”");
+ok(await page.locator(".topo [data-menu-bt]").isVisible() && await page.locator(".topo .menu").isHidden(), "cabeçalho simples: marca e Menu");
+ok(await semRolagem(page), "início sem rolagem lateral");
+await page.screenshot({ path: `${out}/01-inicio.png` });
+// deslizar traz outra capa à frente; tocar numa capa de lado também; tocar na da frente folheia
+await arrastar(ctx, page, "[data-leque]", 300, 80); await w(page, 800);
+const frente2 = await page.locator('[data-lq][data-pos="frente"] img').getAttribute("data-capa-carr");
+ok(frente2.endsWith(":ainda-da-tempo"), `deslizar o leque traz a próxima capa à frente (${frente2})`);
+await page.locator('[data-lq][data-pos="lado"]').first().click({ position: { x: 30, y: 60 } }); await w(page, 800);
+ok((await page.locator('[data-lq][data-pos="frente"] img').getAttribute("data-capa-carr")) !== frente2, "tocar numa capa de lado traz ela para a frente");
+await page.locator('[data-lq][data-pos="frente"]').click(); await w(page, 1400);
+ok(await page.locator(".fl[open] .car-item canvas").count() === 4, "tocar na capa da frente folheia o carrossel");
+await page.locator(".fl [data-fl-fechar]").click(); await w(page, 300);
+await page.screenshot({ path: `${out}/01b-leque.png` });
+// menu
+await page.locator("[data-menu-bt]").click(); await w(page, 200);
+ok(await page.locator('.topo .menu a[href="#gestao"]').isVisible() && await page.locator('.topo .menu a[href="#demonstracao"]').isVisible(), "Menu: campanhas, demonstração, Quem está por trás, gestão mensal e área");
+await page.screenshot({ path: `${out}/01c-menu.png` });
+await page.keyboard.press("Escape"); await w(page, 200);
+
+// a ação leva a “Escolha pelo seu negócio”
+await page.locator(".ab3 .btn").click(); await w(page, 1200);
+ok(await page.evaluate(() => location.hash) === "#negocio" && await page.locator("#negocio .neg-t").evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < 200; }), "o botão leva à seção “Escolha pelo seu negócio”");
+ok((await page.locator("#negocio .neg-t").innerText()).replace(/\s+/g, " ") === "Escolha pelo seu negócio." && await page.locator("#negocio [data-seg]").allInnerTexts().then(t => t.join("|") === "Tenho uma loja|Presto serviços"), "título e opções “Tenho uma loja” e “Presto serviços”");
 const faixa = await page.locator("[data-gl-inicio] [data-folhear]").evaluateAll(bs => bs.map(b => { const r = b.getBoundingClientRect(); return { id: b.dataset.folhear.split(":")[0], l: r.left, w: r.width }; }));
 const lojas = SITE.publicos.find(p => p.id === "loja").temas.map(t => t.id);
 ok(faixa.length === 5 && faixa.every(f => lojas.includes(f.id)) && faixa[0].id === "presentes-por-orcamento", `galeria do lojista: as 5 coleções de loja, a do destaque primeiro (${faixa.map(f => f.id).join(", ")})`);
 ok(faixa[0].w >= 230 && faixa[1].l < 390 && faixa[1].l + 40 < 390, `uma capa legível (${Math.round(faixa[0].w)} px) e parte da próxima à vista`);
-await w(page, 800);
+await w(page, 600);
 ok(await page.locator("[data-gl-inicio] img").first().evaluate(i => i.naturalWidth > 0), "capas reais desenhadas pelo motor do editor");
-ok(await semRolagem(page), "início sem rolagem lateral");
-await page.screenshot({ path: `${out}/01-inicio.png` });
+await page.screenshot({ path: `${out}/02-negocio.png` });
 
-// folhear um carrossel
+// folhear um carrossel: ver o que vem no kit e comparar os planos
 await page.locator("[data-gl-inicio] [data-folhear]").first().click(); await w(page, 1500);
 ok(await page.locator(".fl[open] .car-item canvas").count() === 4, "tocar na capa abre o folheador com as 4 telas");
 ok(/Carrossel \d+ de 11 do kit/.test(await page.locator("[data-fl-kit]").innerText()) && /o preço é do kit inteiro/.test(await page.locator("[data-fl-kit]").innerText()), "folheador: 1 dos 11 carrosséis do kit, e o preço é do kit inteiro");
+const vem = await page.locator(".fl .fl-vem").innerText();
+ok(/O que vem no kit Presentes por orçamento/.test(vem) && /5 a 11\s*carrosséis/.test(vem) && /roteiros de Reels/.test(vem) && /15 dias de Natal \+ 5 dias de Ano-Novo/.test(vem), "folheador: o que vem no kit, com as quantidades reais");
+ok(/Comparar os 3 planos/.test(await page.locator(".fl [data-fl-kit-link]").innerText()), "folheador: comparar os planos");
 await arrastar(ctx, page, ".fl .carrossel", 330, 60); await w(page, 900);
 ok(/^2 \/ 4$/.test(await page.locator(".fl .car-cont").innerText()), "deslizar o dedo folheia para a tela 2");
-await page.screenshot({ path: `${out}/02-folheador.png` });
+await page.screenshot({ path: `${out}/03-folheador.png` });
 await page.locator(".fl [data-fl-ir]").nth(5).click(); await w(page, 900);
 ok((await page.locator(".fl").getAttribute("data-carrossel")) !== "ate-100" && /^1 \/ 4$/.test(await page.locator(".fl .car-cont").innerText()), "outros carrosséis do kit abrem no mesmo folheador");
 await page.locator(".fl [data-fl-fechar]").click(); await w(page, 300);
 ok(await page.locator(".fl").count() === 0, "fechar o folheador volta à galeria");
 
 // trocar o público
-await page.locator('.ab [data-seg="servico"]').click(); await w(page, 1200);
+await page.locator('#negocio [data-seg="servico"]').click(); await w(page, 1200);
 const serv = await page.locator("[data-gl-inicio] [data-folhear]").evaluateAll(bs => bs.map(b => b.dataset.folhear.split(":")[0]));
 ok(serv[0] === "seu-toque-nas-festas" && serv.length === 5 && serv.every(id => SITE.publicos.find(p => p.id === "servico").temas.some(t => t.id === id)), `“Presto serviços” mostra as coleções de serviço (${serv.join(", ")})`);
 ok((await page.locator("[data-cmp]").getAttribute("data-cmp")) === "seu-toque-nas-festas", "a comparação de planos acompanha o público");
-await page.screenshot({ path: `${out}/03-inicio-servicos.png` });
-// abrir uma coleção e voltar: público e coleção preservados
+// abrir uma coleção do meio da faixa e voltar: público, coleção e posição da galeria preservados
+await page.locator("[data-gl-faixa]").evaluate(f => f.scrollTo({ left: f.scrollWidth })); await w(page, 600);
 await page.locator('[data-gl-inicio] [data-folhear^="um-tempo-para-cuidar:"]').click(); await w(page, 1200);
-await page.locator(".fl [data-fl-kit-link]").click(); await w(page, 1500);
-ok(await page.evaluate(() => location.hash) === "#campanha/um-tempo-para-cuidar", "folheador → “Ver o kit e os planos” abre a coleção");
-await page.goBack(); await w(page, 1500);
-ok((await page.locator('.ab [data-seg="servico"]').getAttribute("aria-checked")) === "true", "ao voltar: o público continua “Presto serviços”");
-ok(await page.locator('[data-gl-inicio] [data-folhear^="um-tempo-para-cuidar:"]').evaluate(b => { const r = b.getBoundingClientRect(); return r.left >= -2 && r.right <= innerWidth + 2; }), "ao voltar: a galeria mostra a coleção que estava aberta");
+const xAntes = await page.locator("[data-gl-faixa]").evaluate(f => f.scrollLeft);
+await page.locator(".fl [data-fl-kit-link]").click(); await w(page, 1800);
+ok(await page.evaluate(() => location.hash) === "#campanha/um-tempo-para-cuidar" && await page.locator("#planos").evaluate(el => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), "folheador → “Comparar os 3 planos” abre os planos da coleção");
+await page.goBack(); await w(page, 1600);
+ok(await page.evaluate(() => location.hash) === "#negocio" && await page.locator("#negocio .seg").evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), "ao voltar: de novo em “Escolha pelo seu negócio”");
+ok((await page.locator('#negocio [data-seg="servico"]').getAttribute("aria-checked")) === "true", "ao voltar: o público continua “Presto serviços”");
+const xDepois = await page.locator("[data-gl-faixa]").evaluate(f => f.scrollLeft);
+ok(Math.abs(xDepois - xAntes) < 4 && await page.locator('[data-gl-inicio] [data-folhear^="um-tempo-para-cuidar:"]').evaluate(b => { const r = b.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth; }), `ao voltar: a galeria na mesma posição, com a coleção aberta à vista (${Math.round(xAntes)} → ${Math.round(xDepois)})`);
+ok((await page.locator("[data-cmp]").getAttribute("data-cmp")) === "um-tempo-para-cuidar", "os planos da página inicial são da coleção aberta por último");
 await page.reload(); await w(page, 1500);
-ok((await page.locator('.ab [data-seg="servico"]').getAttribute("aria-checked")) === "true", "recarregando: o público fica guardado");
+ok((await page.locator('#negocio [data-seg="servico"]').getAttribute("aria-checked")) === "true", "recarregando: o público fica guardado");
+
+// ordem: galeria → convite da demonstração → Quem está por trás → planos
+const ordem = await page.evaluate(() => ["negocio", "demonstracao-convite", "quem-somos", "kits"].map(id => document.getElementById(id)?.getBoundingClientRect().top + scrollY));
+ok(ordem.every(Number.isFinite) && ordem[0] < ordem[1] && ordem[1] < ordem[2] && ordem[2] < ordem[3], "ordem: galeria → “Como fica com a sua foto?” → Quem está por trás → planos");
+ok(await page.locator("#demonstracao-convite video").count() === 0 && /Ver demonstração/.test(await page.locator("#demonstracao-convite .btn").innerText()), "na página inicial, só o convite compacto (o vídeo fica na demonstração)");
 
 // Quem está por trás da POSTAGI
-const ordem = await page.evaluate(() => ["campanhas", "quem-somos", "kits"].map(id => document.getElementById(id)?.getBoundingClientRect().top + scrollY));
-ok(ordem.every(Number.isFinite) && ordem[0] < ordem[1] && ordem[1] < ordem[2], "Quem está por trás: entre a galeria e os planos");
-ok((await page.locator("#quem-somos .quem-p").innerText()) === SITE.quemSomos.texto && SITE.quemSomos.texto.startsWith("Sou a Eduarda, criadora da POSTAGI."), "Quem está por trás: o texto aprovado");
-ok(await page.locator("#quem-somos video").count() === 1 && await page.locator("#quem-somos .quem-foto").count() === (SITE.quemSomos.foto ? 1 : 0), "Quem está por trás: vídeo atual; foto só quando houver uma real");
-ok(await page.locator('.rodape a[href="#quem-somos"]').count() === 1, "rodapé: link para Quem está por trás");
+ok((await page.locator("#quem-t").innerText()) === "Quem está por trás da POSTAGI" && /Conheça a Eduarda/.test(await page.locator("#quem-somos summary").innerText()) && !(await page.locator("[data-quem]").evaluate(d => d.open)), "Quem está por trás: título exato e chamada “Conheça a Eduarda”");
+await page.locator("#quem-somos summary").click(); await w(page, 400);
+const qt = await page.locator("#quem-somos .quem-texto").innerText();
+ok(SITE.quemSomos.texto.every(p => qt.includes(p)) && /Na Chili, a loja da minha família/.test(qt), "ao tocar: a apresentação completa");
+ok(await page.locator("#quem-somos img").count() === (SITE.quemSomos.foto ? 1 : 0) && await page.locator("#quem-somos video").count() === 0, "só tipografia enquanto não houver retrato (sem foto de banco nem espaço vazio)");
+await page.locator("#quem-somos").screenshot({ path: `${out}/04-quem-somos.png` });
+await page.locator("#quem-somos summary").click(); await w(page, 200);
+await page.locator('.rodape a[href="#quem-somos"]').click(); await w(page, 900);
+ok(await page.locator("[data-quem]").evaluate(d => d.open) && await page.locator("#quem-t").evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; }), "rodapé: “Quem está por trás da POSTAGI” abre a apresentação");
 ok(await page.locator("[data-empresa]").isHidden() === !Object.values(SITE.empresa).some(Boolean), "rodapé: dados comerciais só quando confirmados");
 ok(!/wa\.me/.test(await page.content()) || !!SITE.whatsappVendas, "sem link de WhatsApp enquanto o número não for confirmado");
-await page.locator("#quem-somos").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${out}/04-quem-somos.png` });
+
+// demonstração: página própria
+await page.locator("#demonstracao-convite .btn").click(); await w(page, 1500);
+ok(await page.evaluate(() => location.hash) === "#demonstracao/um-tempo-para-cuidar", "“Ver demonstração” abre a página própria da demonstração, da coleção escolhida");
+ok(await naPrimeiraTela(page, "[data-dm-testar]") && /Testar com minha foto/.test(await page.locator("[data-dm-testar]").innerText()), "“Testar com minha foto” já na abertura da demonstração");
+ok(await page.locator(".dm-pag .voltar").getAttribute("href") === "#campanha/um-tempo-para-cuidar", "retorno claro para a campanha");
+ok(await page.locator("#dm-assistir video").evaluate(v => !!v.poster && v.preload === "none") && await page.locator("#dm-assistir [data-play]").isVisible(), "assistir: vídeo atual com a capa da gravação, toca ao toque");
+await page.screenshot({ path: `${out}/05-demonstracao.png` });
+await page.locator("#dm-assistir [data-play]").click(); await w(page, 600);
+ok(await page.locator("#dm-assistir video").evaluate(v => v.controls), "o vídeo toca com os controles do aparelho");
+await page.locator("#dm-assistir video").evaluate(v => v.pause());
+await page.locator('[data-dm-ir="dm-manual"]').click(); await w(page, 900);
+ok(await page.locator("[data-dm-manual]").evaluate(d => d.open) && await page.evaluate(() => location.hash) === "#demonstracao/um-tempo-para-cuidar", "“Ver o passo a passo” abre o manual (sem sair da página)");
+const passos = await page.locator(".dm-passos3 li").evaluateAll(ls => ls.map(l => ({ t: l.querySelector("h3").textContent, ok: l.querySelector("img").naturalWidth > 0, txt: l.textContent })));
+ok(passos.map(p => p.t).join(" → ") === "Escolha sua foto → Personalize sua arte → Baixe e publique" && passos.every(p => p.ok), "manual: 3 passos com capturas reais do editor");
+ok(/Amostra/.test(passos[2].txt), "manual: o teste com foto própria leva a marca “Amostra”");
+ok(await page.locator(".dm-fim [data-voltar-planos]").getAttribute("href") === "#campanha/um-tempo-para-cuidar", "manual: atalho para voltar à campanha e ver os planos");
+ok(await semRolagem(page), "demonstração sem rolagem lateral");
+await page.screenshot({ path: `${out}/06-demonstracao-manual.png`, fullPage: true });
+await page.evaluate(() => scrollTo(0, 0)); await page.locator("[data-dm-testar]").click(); await w(page, 2800);
+ok(await page.evaluate(() => location.hash).then(h => h.startsWith("#editar/um-tempo-para-cuidar/")) && await page.locator('[data-es-tx-foto="0"]').isVisible() && /Escolher minha foto|Trocar foto/.test(await page.locator('[data-es-tx-foto="0"] label.arquivo').innerText()), "Testar: o modelo abre no primeiro serviço com foto, com “Escolher minha foto” à vista");
+await page.screenshot({ path: `${out}/07-testar.png` });
+ok(await page.locator(".ed-topo .voltar").getAttribute("href") === "#campanha/um-tempo-para-cuidar", "depois de testar, o retorno leva à campanha certa");
+await page.goto(URL + "#kits"); await w(page, 1500);
 
 // planos em 3 colunas
 await page.locator('[data-seg-kits="loja"]').click(); await w(page, 800);
+await page.evaluate(() => sessionStorage.removeItem("nna-colecao")); await page.locator('[data-seg-kits="servico"]').click(); await w(page, 300); await page.locator('[data-seg-kits="loja"]').click(); await w(page, 800);
 await page.locator("#kits").scrollIntoViewIfNeeded(); await w(page, 1500);
 const v = await page.locator("#kits [data-col]").evaluateAll(xs => xs.map(x => ({ t: x.textContent.trim(), fs: parseFloat(getComputedStyle(x).fontSize), r: x.getBoundingClientRect() })));
 ok(v.slice(0, 9).map(x => x.t).join() === "5,8,11,5,8,11,5,5,8", "planos: quantidades reais lado a lado (carrosséis, Reels, Stories)");
@@ -123,7 +190,7 @@ await ctx.close();
 /* ===== computador ===== */
 ({ ctx, page } = await novo({ viewport: { width: 1366, height: 820 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 }));
 await page.goto(URL); await w(page, 2200);
-ok(await naPrimeiraTela(page, ".ab-h1") && await naPrimeiraTela(page, "[data-gl-inicio] [data-folhear]") && await naPrimeiraTela(page, ".ab-acoes .btn"), "computador: chamada, galeria e botão na primeira tela");
+ok(await naPrimeiraTela(page, ".ab-h1") && await naPrimeiraTela(page, '[data-lq][data-pos="frente"]') && await naPrimeiraTela(page, ".ab3 .btn"), "computador: chamada, capas em leque e botão na primeira tela");
 ok(await semRolagem(page), "computador: sem rolagem lateral");
 await page.screenshot({ path: `${out}/10-computador-inicio.png` });
 await page.locator("#kits").scrollIntoViewIfNeeded(); await w(page, 1200);
