@@ -69,15 +69,17 @@ ok(faixa.length === 5 && faixa.every(f => lojas.includes(f.id)) && faixa[0].id =
 ok(faixa[0].w >= 230 && faixa[1].l < 390 && faixa[1].l + 40 < 390, `uma capa legível (${Math.round(faixa[0].w)} px) e parte da próxima à vista`);
 await w(page, 600);
 ok(await page.locator("[data-gl-inicio] img").first().evaluate(i => i.naturalWidth > 0), "capas reais desenhadas pelo motor do editor");
+ok((await page.locator("#negocio .gl-dica").innerText()) === "Toque em uma campanha para ver os posts por dentro." && await page.locator("#negocio .gl-dica").evaluate((d, f) => d.getBoundingClientRect().top < document.querySelector("[data-gl-inicio]").getBoundingClientRect().top), "uma orientação só, acima das capas");
+ok(!/Folhear 4 telas|Kit com/.test(await page.locator("#negocio").innerText()) && (await page.locator("[data-gl-inicio] .gl-nome").first().innerText()) === "Presentes por orçamento", "cada card: a arte e o nome da campanha, sem textos repetidos");
 await page.screenshot({ path: `${out}/02-negocio.png` });
 
 // folhear um carrossel: ver o que vem no kit e comparar os planos
 await page.locator("[data-gl-inicio] [data-folhear]").first().click(); await w(page, 1500);
 ok(await page.locator(".fl[open] .car-item canvas").count() === 4, "tocar na capa abre o folheador com as 4 telas");
-ok(/Carrossel \d+ de 11 do kit/.test(await page.locator("[data-fl-kit]").innerText()) && /o preço é do kit inteiro/.test(await page.locator("[data-fl-kit]").innerText()), "folheador: 1 dos 11 carrosséis do kit, e o preço é do kit inteiro");
-const vem = await page.locator(".fl .fl-vem").innerText();
-ok(/O que vem no kit Presentes por orçamento/.test(vem) && /5 a 11\s*carrosséis/.test(vem) && /roteiros de Reels/.test(vem) && /15 dias de Natal \+ 5 dias de Ano-Novo/.test(vem), "folheador: o que vem no kit, com as quantidades reais");
-ok(/Comparar os 3 planos/.test(await page.locator(".fl [data-fl-kit-link]").innerText()), "folheador: comparar os planos");
+ok(/Carrossel \d+ de 11 do kit/.test(await page.locator("[data-fl-kit]").innerText()), "folheador: 1 dos 11 carrosséis do kit");
+ok((await page.locator(".fl .fl-acoes .btn").allInnerTexts()).map(t => t.trim()).join("|") === "Testar com minha foto|Ver os 3 planos desta campanha", "folheador: duas ações claras, Testar com minha foto e Ver os 3 planos desta campanha");
+const pls = await page.locator(".fl .fl-planos li").allInnerTexts();
+ok(/O preço é do kit inteiro/.test(await page.locator(".fl .fl-planos").innerText()) && pls.length === 3 && /Natal Pronto[\s\S]*R\$ 89,90[\s\S]*5 carrosséis · 5 roteiros/.test(pls[0]) && /R\$ 139,90[\s\S]*8 carrosséis/.test(pls[1]) && /R\$ 189,90[\s\S]*11 carrosséis[\s\S]*15 dias de Natal \+ 5 dias de Ano-Novo/.test(pls[2]), "folheador: as quantidades junto de cada plano");
 await arrastar(ctx, page, ".fl .carrossel", 330, 60); await w(page, 900);
 ok(/^2 \/ 4$/.test(await page.locator(".fl .car-cont").innerText()), "deslizar o dedo folheia para a tela 2");
 await page.screenshot({ path: `${out}/03-folheador.png` });
@@ -96,7 +98,7 @@ await page.locator("[data-gl-faixa]").evaluate(f => f.scrollTo({ left: f.scrollW
 await page.locator('[data-gl-inicio] [data-folhear^="um-tempo-para-cuidar:"]').click(); await w(page, 1200);
 const xAntes = await page.locator("[data-gl-faixa]").evaluate(f => f.scrollLeft);
 await page.locator(".fl [data-fl-kit-link]").click(); await w(page, 1800);
-ok(await page.evaluate(() => location.hash) === "#campanha/um-tempo-para-cuidar" && await page.locator("#planos").evaluate(el => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), "folheador → “Comparar os 3 planos” abre os planos da coleção");
+ok(await page.evaluate(() => location.hash) === "#campanha/um-tempo-para-cuidar" && await page.locator("#planos").evaluate(el => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), "folheador → “Ver os 3 planos desta campanha” abre os planos da coleção");
 await page.goBack(); await w(page, 1600);
 ok(await page.evaluate(() => location.hash) === "#negocio" && await page.locator("#negocio .seg").evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), "ao voltar: de novo em “Escolha pelo seu negócio”");
 ok((await page.locator('#negocio [data-seg="servico"]').getAttribute("aria-checked")) === "true", "ao voltar: o público continua “Presto serviços”");
@@ -127,17 +129,20 @@ ok(!/wa\.me/.test(await page.content()) || !!SITE.whatsappVendas, "sem link de W
 // demonstração: página própria
 await page.locator("#demonstracao-convite .btn").click(); await w(page, 1500);
 ok(await page.evaluate(() => location.hash) === "#demonstracao/um-tempo-para-cuidar", "“Ver demonstração” abre a página própria da demonstração, da coleção escolhida");
-ok(await naPrimeiraTela(page, "[data-dm-testar]") && /Testar com minha foto/.test(await page.locator("[data-dm-testar]").innerText()), "“Testar com minha foto” já na abertura da demonstração");
+ok(await naPrimeiraTela(page, "[data-dm-testar]") && (await page.locator("[data-dm-testar]").innerText()).trim() === "Testar grátis com minha foto", "“Testar grátis com minha foto” na primeira tela da demonstração");
+const pos = await page.evaluate(() => ["#demonstracao .dm-h1", "#dm-assistir video", "[data-dm-testar]", "[data-dm-manual]"].map(s => document.querySelector(s).getBoundingClientRect()));
+ok(pos[0].bottom <= pos[1].top && pos[1].bottom <= pos[2].top && pos[2].bottom <= pos[3].top && pos[2].top - pos[1].bottom < 40, `ordem: título → vídeo → Testar grátis (a ${Math.round(pos[2].top - pos[1].bottom)} px do vídeo) → passo a passo`);
+ok(await page.locator("[data-dm-manual]").evaluate(d => !d.open) && await page.locator(".dm-ir, #demonstracao .eyebrow, #demonstracao .lede").count() === 0, "passo a passo recolhido; sem atalhos e explicações repetidos antes do vídeo");
 ok(await page.locator(".dm-pag .voltar").getAttribute("href") === "#campanha/um-tempo-para-cuidar", "retorno claro para a campanha");
 ok(await page.locator("#dm-assistir video").evaluate(v => !!v.poster && v.preload === "none") && await page.locator("#dm-assistir [data-play]").isVisible(), "assistir: vídeo atual com a capa da gravação, toca ao toque");
 await page.screenshot({ path: `${out}/05-demonstracao.png` });
 await page.locator("#dm-assistir [data-play]").click(); await w(page, 600);
 ok(await page.locator("#dm-assistir video").evaluate(v => v.controls), "o vídeo toca com os controles do aparelho");
 await page.locator("#dm-assistir video").evaluate(v => v.pause());
-await page.locator('[data-dm-ir="dm-manual"]').click(); await w(page, 900);
+await page.locator("[data-dm-manual] summary").click(); await w(page, 900);
 ok(await page.locator("[data-dm-manual]").evaluate(d => d.open) && await page.evaluate(() => location.hash) === "#demonstracao/um-tempo-para-cuidar", "“Ver o passo a passo” abre o manual (sem sair da página)");
 const passos = await page.locator(".dm-passos3 li").evaluateAll(ls => ls.map(l => ({ t: l.querySelector("h3").textContent, ok: l.querySelector("img").naturalWidth > 0, txt: l.textContent })));
-ok(passos.map(p => p.t).join(" → ") === "Escolha sua foto → Personalize sua arte → Baixe e publique" && passos.every(p => p.ok), "manual: 3 passos com capturas reais do editor");
+ok(passos.map(p => p.t).join(" → ") === "Escolha a foto → Personalize a arte → Baixe" && passos.every(p => p.ok), "manual: 3 passos com capturas reais do editor");
 ok(/Amostra/.test(passos[2].txt), "manual: o teste com foto própria leva a marca “Amostra”");
 ok(await page.locator(".dm-fim [data-voltar-planos]").getAttribute("href") === "#campanha/um-tempo-para-cuidar", "manual: atalho para voltar à campanha e ver os planos");
 ok(await semRolagem(page), "demonstração sem rolagem lateral");

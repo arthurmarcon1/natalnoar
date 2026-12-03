@@ -65,7 +65,7 @@ await page.screenshot({ path: `${out}/galeria-favoritos.png` });
 ok(await page.locator(".gal-camp [data-folhear]").count() === 110 && await page.locator('#gal-presentes-por-orcamento .gal-acoes a[href="#campanha/presentes-por-orcamento"]').first().isVisible() && /planos/.test(await page.locator("#gal-favoritos-da-loja .gal-acoes").innerText()), "galeria: cada capa folheia; \"Ver o kit e os planos\" nas coleções à venda");
 // tocar na capa: folheia as 4 telas; "Testar com minha foto" abre exatamente aquela composição no editor
 await page.locator('.gal-camp [data-folhear="favoritos-da-loja:preco-amigo"]').click(); await w(1200);
-ok(await page.locator(".fl[open] .car-item canvas").count() === 4 && (await page.locator(".fl[open]").getAttribute("data-carrossel")) === "preco-amigo" && /preço é do kit inteiro/.test(await page.locator(".fl [data-fl-kit]").innerText()), "folheador: as 4 telas do carrossel e o aviso de que o preço é do kit inteiro");
+ok(await page.locator(".fl[open] .car-item canvas").count() === 4 && (await page.locator(".fl[open]").getAttribute("data-carrossel")) === "preco-amigo" && /preço é do kit inteiro/.test(await page.locator(".fl .fl-planos").innerText()), "folheador: as 4 telas do carrossel e o aviso de que o preço é do kit inteiro");
 await page.locator(".fl [data-fl-testar]").click(); await pronto();
 ok(await page.evaluate(() => location.hash) === "#editar/favoritos-da-loja/preco-amigo" && await api(e => e.carrossel()) === "preco-amigo", "folheador → Testar com minha foto abre exatamente aquela composição no editor");
 

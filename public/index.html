@@ -1244,7 +1244,6 @@ h3{font-weight:600;letter-spacing:-.01em}
 .seg-abas button{flex:none;padding:10px 0 9px;margin-bottom:-1px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none!important;box-shadow:none!important;font-size:1.06rem;font-weight:500;color:var(--suave)}
 .seg-abas button[aria-checked="true"]{border-bottom-color:var(--coral);color:var(--ameixa);font-weight:600}
 .seg-abas button:active{transform:none}
-.neg-sec .gl-faixa{grid-auto-columns:min(66vw,270px)}
 @media (min-width:900px){.neg-sec .gl-faixa{grid-auto-columns:min(22vw,260px);margin-inline:0;padding-inline:0}}
 
 /* convite: Como fica com a sua foto? */
@@ -1286,33 +1285,30 @@ h3{font-weight:600;letter-spacing:-.01em}
 .quem-d[open] .quem-corpo{animation:quem-abre .35s ease-out}
 @keyframes quem-abre{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-/* folheador: o que vem no kit */
-.fl-vem{padding:12px 14px;border-radius:16px;background:var(--fundo-2)}
-.fl-vem-t{margin:0 0 6px;font-family:var(--inst);font-weight:600;font-size:.95rem;color:var(--ameixa)}
-.fl-vem-l{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:.92rem;color:var(--suave)}
-.fl-vem-l b{color:var(--ameixa);font-weight:600}
-.fl-links{display:flex;flex-wrap:wrap;gap:6px 20px;margin:2px 0 0}
-.fl-links a{font-family:var(--inst);font-weight:500;color:var(--ameixa);text-decoration:underline;text-decoration-color:var(--coral);text-underline-offset:4px}
+/* folheador: duas ações e os 3 planos com as quantidades (refinamento final, 03/12/2026) */
+.fl-planos{padding:14px 14px 6px;border-radius:16px;background:var(--fundo-2)}
+.fl-planos-t{margin:0 0 8px;font-family:var(--inst);font-weight:600;font-size:.95rem;color:var(--ameixa)}
+.fl-planos ul{margin:0;padding:0;list-style:none;display:grid}
+.fl-planos li{padding:10px 0;border-top:1px solid var(--linha)}
+.fl-planos li.v{margin:4px -8px 8px;padding:10px 8px;border:0;border-radius:12px;background:var(--superficie);box-shadow:inset 3px 0 0 var(--coral)}
+.fl-pl-cab{margin:0;display:flex;justify-content:space-between;gap:10px;font-family:var(--inst);color:var(--ameixa)}
+.fl-pl-cab b{font-weight:600}.fl-pl-cab .num{font-weight:600;white-space:nowrap}
+.fl-pl-itens{margin:2px 0 0;font-size:.88rem;line-height:1.45;color:var(--suave)}
+.fl-planos li.v .fl-pl-itens{color:var(--ameixa)}
 
-/* página da demonstração */
-.dm-pag{padding-bottom:10px}
-.dm-h1{font-family:var(--inst);font-weight:500;font-size:clamp(2.2rem,10vw,3.4rem);line-height:1;letter-spacing:-.04em;margin:6px 0 8px}
+/* página da demonstração: título → vídeo → Testar grátis → passo a passo recolhido */
+.dm-pag{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-bottom:40px;max-width:640px}
+.dm-h1{font-family:var(--inst);font-weight:500;font-size:clamp(1.9rem,8.4vw,3rem);line-height:1.02;letter-spacing:-.04em;margin:8px 0 14px}
 .dm-h1 em{font-style:italic;color:var(--coral-forte)}
-.dm-exp{display:grid;gap:8px;justify-items:start;margin-top:16px;padding:16px;border-radius:20px;background:var(--fundo-2)}
+.dm-video{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
+.dm-video .dm-tela{grid-area:auto;width:clamp(200px,min(64vw,calc((100svh - 330px) * 9 / 16)),320px)}
+.dm-exp{display:grid;gap:6px;justify-items:center;margin-top:14px;text-align:center}
 .dm-exp .btn{width:100%;max-width:420px}
 .dm-exp .hint{margin:0}
-.dm-ir{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.dm-ir a{padding:8px 14px;border-radius:99px;border:1.5px solid var(--linha);background:var(--superficie);font-family:var(--inst);font-weight:500;font-size:.95rem;color:var(--ameixa);text-decoration:none}
-.dm-ir a:hover{border-color:var(--ameixa)}
-.dm-sec{padding-block:24px 8px;scroll-margin-top:16px}
-.dm-video{display:grid;gap:10px;justify-items:center}
-.dm-video{grid-template-columns:minmax(0,1fr)}
-.dm-video .dm-tela{grid-area:auto;width:min(72vw,320px)}
-.dm-video .hint{margin:0;text-align:center;max-width:36ch}
-.dm-chili{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.dm-chili{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
 .dm-chili figure{margin:0;display:grid;gap:6px}.dm-chili img{width:100%;height:auto;border-radius:12px}
 .dm-chili figcaption{font-size:.88rem;color:var(--suave)}
-.dm-manual{border:1px solid var(--linha);border-radius:20px;background:var(--superficie);padding:0 16px}
+.dm-manual{margin-top:30px;border:1px solid var(--linha);border-radius:20px;background:var(--superficie);padding:0 16px;scroll-margin-top:16px}
 .dm-manual summary{list-style:none;cursor:pointer;display:grid;gap:2px;padding:16px 28px 16px 0;position:relative}
 .dm-manual summary::-webkit-details-marker{display:none}
 .dm-manual summary>span:first-child{font-family:var(--inst);font-weight:500;font-size:1.2rem;color:var(--ameixa)}
@@ -1325,8 +1321,25 @@ h3{font-weight:600;letter-spacing:-.01em}
 .dm-passos3 img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--linha);box-shadow:0 20px 30px -24px rgba(50,20,47,.5)}
 .dm-passos3 h3{margin:2px 0 4px;font-family:var(--inst);font-weight:500;font-size:1.2rem;color:var(--ameixa)}
 .dm-passos3 p{margin:0;line-height:1.5;color:var(--ameixa)}
+.dm-manual-bt{width:100%;margin:0 0 16px}
 @media (min-width:760px){.dm-passos3 li{grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:center}}
-.dm-fim{display:grid;gap:10px;margin-top:22px;max-width:460px}
+.dm-fim{margin:22px 0 0;text-align:center}
+.dm-fim .link{font-family:var(--inst);font-weight:500}
+@media (min-width:760px){.dm-pag{margin-inline:auto;text-align:center}.dm-pag .voltar{justify-self:start}.dm-passos3{text-align:left}.dm-manual{text-align:left}}
+
+/* galeria da página inicial: a arte e o nome em destaque, uma orientação só */
+.neg-sec .gl-dica{margin:2px 0 0;font-size:1rem;color:var(--ameixa)}
+@media (max-width:899px){.neg-sec .gl-faixa{grid-auto-columns:min(72vw,290px)}}
+.neg-sec .gl-nome{font-size:1.18rem;letter-spacing:-.01em;margin-top:8px}
+.gl-img{border-radius:10px}
+
+/* editor: "Ver planos desta campanha" junto da prévia; aviso da Amostra junto do download */
+.es-sob{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:22px}
+.es-sob .es-salvo{flex:1 1 auto;min-width:0}
+.es-planos{flex:none;min-height:36px;padding:6px 14px;font-size:.9rem}
+.es-amostra{margin:0 0 8px;font-size:.85rem;line-height:1.4;color:var(--suave)}
+@media (max-width:979px){.es-amostra{padding:2px 8px 0;margin-bottom:6px;font-size:.8rem}.es.digitando .es-planos{display:none}}
+.pl-teste{display:inline-block;margin:0 0 14px}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

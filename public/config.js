@@ -97,10 +97,14 @@ export const SITE = {
     cargo: "Criadora da POSTAGI",
     foto: ""
   },
-  /* Página "Como fica com a sua foto?" (#demonstracao): o vídeo é o videoTutorial.
-     chiliOriginal / chiliPost: a foto original da Chili e o post pronto feito com ela (aparecem lado a lado
-     só quando os dois estiverem preenchidos, ex.: "assets/demo/chili-original.jpg"). */
-  demonstracao: { chiliOriginal: "", chiliPost: "" },
+  /* Página "Como fica com a sua foto?" (#demonstracao).
+     video: o vídeo da Chili quando ficar pronto, no mesmo formato do videoTutorial, ex.:
+       { src: "assets/video/chili.mp4", poster: "assets/video/chili.jpg", legendas: "assets/video/chili.vtt",
+         duracao: 30, convite: "Ver como fica", descricao: "Vídeo de 30 segundos: ..." }
+       (poster = um quadro da própria gravação). Vazio = usa o videoTutorial.
+     chiliOriginal / chiliPost: a foto original da Chili e o post pronto feito com ela (aparecem lado a lado,
+     logo abaixo do botão de teste, só quando os dois estiverem preenchidos, ex.: "assets/demo/chili-original.jpg"). */
+  demonstracao: { video: null, chiliOriginal: "", chiliPost: "" },
   /* Dados comerciais do rodapé: só aparecem os campos preenchidos e confirmados. */
   empresa: { razaoSocial: "", cnpj: "", email: "", whatsapp: "" },
 

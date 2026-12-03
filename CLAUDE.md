@@ -240,6 +240,7 @@ Ao final, entregue:
 
 - [x] Repaginação para quem chega pelo WhatsApp no celular (branch `repaginacao`, prévia na Cloudflare; aguardando revisão antes do domínio oficial) (03/12/2026)
 - [x] Direção "papel + leque": capas em leque na abertura, "Escolha pelo seu negócio", demonstração em página própria, Quem está por trás com "Conheça a Eduarda" (branch `repaginacao`, aguardando revisão) (03/12/2026)
+- [x] Refinamento final do percurso escolher → experimentar → planos: galeria só com arte e nome, folheador com 2 ações e os planos com quantidades, demonstração título → vídeo → Testar grátis, "Ver planos desta campanha" junto da prévia (branch `repaginacao`, aguardando revisão) (03/12/2026)
 
 ### Pendências do Arthur para abrir as vendas
 - **Pagamento: InfinitePay (decidido em 30/11/2026, conta criada).** Teste na prévia da branch `pagamento-infinitepay` (variáveis só no ambiente Preview, R$ 1,00 por pedido com `PRECO_TESTE_CENTAVOS`); passo a passo em `docs/pagamento-infinitepay.md`. Nenhuma variável estava cadastrada na Vercel em 30/11/2026 (nem `ACESSO_SECRET`: a área da cliente não abre sem ele). O IPG do Sicredi continua no código como alternativa (inativo).
@@ -317,6 +318,14 @@ Ao final, entregue:
 - **Quem está por trás da POSTAGI (`#quem-somos`):** título exato, chamada + **Conheça a Eduarda** (abre o texto completo de `SITE.quemSomos.texto`, assinatura "Eduarda · Criadora da POSTAGI"). Só tipografia; `quemSomos.foto` põe o retrato ao lado. Rodapé e menu abrem a apresentação já aberta.
 - **Ordem da página inicial:** abertura → Escolha pelo seu negócio → Como fica com a sua foto? → Quem está por trás → Escolha seu kit (planos) → Coleções → Gestão mensal.
 - **Testes:** `tests/navegador/vitrine.mjs` (reescrito para este percurso). Capturas e gravação de 30 s: `docs/capturas/leque/`.
+
+## Refinamento final (03/12/2026, branch `repaginacao`): vale por cima das seções acima
+- **Galeria (`#negocio`):** uma orientação só, acima das capas: "Toque em uma campanha para ver os posts por dentro." Cada card = arte original (`data-largura="600"`) + nome. Saíram "Folhear 4 telas" e "Kit com 5 a 11 carrosséis" (o selo "Em preparação" só aparece se a coleção não estiver à venda).
+- **Folheador:** "Carrossel N de 11 do kit" → **Testar com minha foto** e **Ver os 3 planos desta campanha** → "O preço é do kit inteiro" com os 3 planos e as quantidades de cada um (`planosCurtos`). Saíram "Ver o kit por dentro", "Ver demonstração" e a lista "5 a 11". Mudar de tela fecha o folheador aberto.
+- **Demonstração (`viewDemonstracao`):** voltar → título → vídeo (play visível) → **Testar grátis com minha foto** (a menos de 40 px do vídeo) → fotos da Chili (se houver) → "Ver o passo a passo" recolhido (Escolha a foto → Personalize a arte → Baixe; Amostra no passo do download) → "Voltar à campanha e ver os planos". Saíram eyebrow, texto de apoio e atalhos antes do vídeo. **Vídeo da Chili:** `SITE.demonstracao.video` (`{src, poster, legendas, duracao, convite, descricao}`) substitui o `videoTutorial` na demonstração e no convite da página inicial (`videoDemo()`).
+- **Editor (teste grátis):** com uma foto própria na arte, aparece **Ver planos desta campanha** ao lado de "Edições salvas" (preso no topo com a arte; some com o teclado aberto) e, junto do botão de download, o aviso da marca "Amostra". `op.planos` (só coleções à venda) e `op.item` ("produto"/"serviço": "Foto do serviço" nas coleções de serviço).
+- **Planos da campanha:** "← Voltar ao meu teste: <carrossel>" quando a cliente testou aquela coleção na sessão (`nna-teste:<coleção>`); as edições ficam salvas no aparelho.
+- **Testes:** `tests/navegador/percurso.mjs` (lojista e prestadora: galeria → folheador → foto → enquadramento → Ver planos → planos certos → voltar ao teste; e as 10 composições com 2+ fotos: cada botão troca a sua foto). Capturas: `docs/capturas/refino/` (a gravação `postagi-foto-e-planos.mp4` usa uma foto real de produto e não é versionada).
 
 ## Página inicial (03/12/2026): 3 planos desde a primeira tela, Natal + Virada em destaque
 Ordem: abertura → "Como funciona" (vídeo + 3 passos) → **Escolha seu kit de Natal** (comparação dos 3 planos) → "Todas as campanhas" (galeria) → Coleções POSTAGI → gestão mensal.

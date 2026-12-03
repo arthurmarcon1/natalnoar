@@ -101,9 +101,12 @@ function botaoPlano(tema, p, home) {
 function resumoPlano(tema, p) {
   return `<p class="pl-escolhido" id="pl-escolhido" aria-live="polite"><span>Kit ${esc(tema.nome)} ·</span> <b>${esc(p.nome)}</b> <span class="num">${fmtBRL(p.preco)}</span></p>`;
 }
+const TESTE_K = "nna-teste:";
 function secaoPlanos(tema) {
+  const teste = guardado.get(TESTE_K + tema.id, "", ses), x = teste && carrDoCat(tema.id, teste);
   return `<section class="wrap bloco planos-sec" id="planos" aria-labelledby="planos-t">
     <h2 id="planos-t" class="h2-sec">Escolha seu plano</h2>
+    ${x ? `<a class="link voltar pl-teste" href="#editar/${tema.id}/${x.id}">← Voltar ao meu teste: ${esc(x.nome)}</a>` : ""}
     ${tabelaPlanos(tema)}
   </section>`;
 }
@@ -175,7 +178,6 @@ const segCampanha = seg => campanhaDoPublico(seg) || campanhaDoPublico("loja");
 const carrDoCat = (campId, id) => CATALOGO[campId].carrosseis.find(x => x.id === id);
 const nomeDigitado = () => (guardado.get(NOME_K, "", ses || undefined) || "").trim();
 const rotPublico = id => id === "loja" ? "Tenho uma loja" : "Presto serviços";
-const faixaCarr = () => { const n = SITE.planos.map(p => p.carrosseis); return `${Math.min(...n)} a ${Math.max(...n)}`; };
 /* frase do preço: vale para o kit inteiro, não para um carrossel */
 const ofertaKit = () => `Kits a partir de ${menorPreco} · pagamento único`;
 /* peças do catálogo (carrossel, estilo, fotos e fontes) prontas para o motor desenhar */
@@ -194,14 +196,14 @@ const colecoesDoPublico = seg => { const d = segCampanha(seg); return temasDoPub
 /* uma capa da galeria: tocar folheia o carrossel */
 function capaGaleria(campId, carrId, { nome, sub } = {}) {
   const x = carrDoCat(campId, carrId);
-  return `<button type="button" class="gl-capa" data-folhear="${campId}:${carrId}" aria-label="Folhear ${esc(nome || x.nome)}">
-    <span class="gl-img"><img data-capa-carr="${campId}:${carrId}" alt="" width="270" height="338"><span class="gl-folhear" aria-hidden="true">Folhear 4 telas</span></span>
+  return `<button type="button" class="gl-capa" data-folhear="${campId}:${carrId}" aria-label="Ver os posts por dentro: ${esc(nome || x.nome)}">
+    <span class="gl-img"><img data-capa-carr="${campId}:${carrId}" data-largura="600" alt="" width="270" height="338"></span>
     <span class="gl-nome">${esc(nome || x.nome)}</span>${sub ? `<span class="gl-sub">${sub}</span>` : ""}</button>`;
 }
 function galeriaInicio(seg) {
   const ts = colecoesDoPublico(seg), nCarr = Object.values(CATALOGO).reduce((n, c) => n + c.carrosseis.length, 0);
   return `<div class="gl-faixa" data-gl-faixa role="list" aria-label="Kits para quem ${seg === "loja" ? "tem uma loja" : "presta serviços"}">
-    ${ts.map(t => `<div role="listitem">${capaGaleria(t.id, capaDaColecao(t.id), { nome: t.nome, sub: aVenda(t.id) ? `Kit com ${faixaCarr()} carrosséis` : "Em preparação" })}</div>`).join("")}
+    ${ts.map(t => `<div role="listitem">${capaGaleria(t.id, capaDaColecao(t.id), { nome: t.nome, sub: aVenda(t.id) ? "" : "Em preparação" })}</div>`).join("")}
     <div role="listitem"><a class="gl-todos" href="#galeria"><b>Ver os ${nCarr} modelos</b><span>de todas as coleções →</span></a></div>
   </div>`;
 }
@@ -222,7 +224,7 @@ function lequeHTML() {
   <p class="lq-dica" aria-hidden="true">Deslize para ver outras capas · toque para folhear</p>`;
 }
 function demoConviteHTML(t) {
-  const v = SITE.videoTutorial || {};
+  const v = videoDemo() || {};
   return `<section class="wrap dc-sec" id="demonstracao-convite" aria-labelledby="dc-t">
     <div class="dc">
       ${v.poster ? `<a class="dc-img" href="#demonstracao/${t.id}" data-demo-link tabindex="-1" aria-hidden="true"><img src="${esc(v.poster)}" alt="" width="270" height="480" loading="lazy"><span class="dc-play"></span></a>` : ""}
@@ -258,8 +260,8 @@ function viewInicio() {
     <div class="seg seg-abas" role="radiogroup" aria-labelledby="neg-t">
       ${SITE.publicos.map(p => `<button type="button" role="radio" data-seg="${p.id}" aria-checked="${p.id === seg}">${rotPublico(p.id)}</button>`).join("")}
     </div>
+    <p class="gl-dica">Toque em uma campanha para ver os posts por dentro.</p>
     <div data-gl-inicio>${galeriaInicio(seg)}</div>
-    <p class="gl-dica">Toque numa capa para folhear o carrossel, ver o que vem no kit e comparar os planos.</p>
   </section>
 
   ${demoConviteHTML(t)}
@@ -352,26 +354,30 @@ function montarCapasCampanhas(dentro = document) {
 /* ---------- folheador: as 4 telas de um carrossel, em tamanho de leitura ----------
    Abre por cima da página (galeria do início e catálogo). Mostra que o carrossel é 1 dos N do kit
    e que o preço é do kit inteiro; leva ao teste com a própria foto ou aos planos do kit. */
+/* os 3 planos do kit em poucas linhas: preço e o que cada um entrega (folheador) */
+function planosCurtos(tema) {
+  const pl = [...SITE.planos].sort((a, b) => a.nivel - b.nivel);
+  return `<div class="fl-planos"><p class="fl-planos-t">O preço é do kit inteiro</p>
+    <ul>${pl.map(p => `<li class="${p.nivel === topoNivel ? "v" : ""}"><p class="fl-pl-cab"><b>${esc(p.nome)}</b><span class="num">${fmtBRL(p.preco)}</span></p>
+      <p class="fl-pl-itens">${p.carrosseis} carrosséis · ${p.roteiros} roteiros de Reels · ${p.stories} sequências de Stories · ${esc(p.nivel === topoNivel ? (p.calendarioTexto || p.calendario) : `calendário de ${p.calendario}`)}</p></li>`).join("")}</ul></div>`;
+}
 function abrirFolheador(campId, carrId) {
   const c = CATALOGO[campId]; if (!c) return;
   const tema = temaPorId(SITE, campId), venda = aVenda(campId);
   guardado.set(COL_K, campId, ses);
   // na página inicial, quem sai do folheador para a campanha volta (botão voltar) para a galeria do seu negócio
   if (rota().tela === "inicio" && location.hash !== "#negocio") history.replaceState(null, "", "#negocio");
-  const pl = [...SITE.planos].sort((a, b) => a.nivel - b.nivel), [p1, pN] = [pl[0], pl[pl.length - 1]];
   document.querySelector(".fl")?.remove();
   document.body.insertAdjacentHTML("beforeend", `<dialog class="fl" aria-labelledby="fl-t">
     <div class="fl-cab"><div><p class="eyebrow">${esc(tema ? tema.nome : COLECOES[campId].nome)}</p><h2 id="fl-t" class="fl-t" data-fl-nome></h2></div>
       <button type="button" class="cv-x" data-fl-fechar aria-label="Fechar">×</button></div>
     <div class="fl-car" data-fl-car></div>
     <p class="fl-kit" data-fl-kit></p>
-    ${venda ? `<div class="fl-vem"><p class="fl-vem-t">O que vem no kit ${esc(tema.nome)}</p>
-      <ul class="fl-vem-l"><li><b>${p1.carrosseis} a ${pN.carrosseis}</b> carrosséis editáveis</li><li><b>${p1.roteiros} a ${pN.roteiros}</b> roteiros de Reels</li><li><b>${p1.stories} a ${pN.stories}</b> sequências de Stories</li><li><b>3</b> mensagens de WhatsApp</li><li>Calendário de <b>${esc(p1.calendario)}</b>, ou <b>${esc(pN.calendarioTexto || pN.calendario)}</b> no ${esc(pN.nome)}</li></ul></div>` : ""}
     <div class="fl-acoes">
       <a class="btn grande block" data-fl-testar href="#"><span>Testar com minha foto</span></a>
-      ${venda ? `<a class="btn ghost block" href="#campanha/${campId}" data-fl-kit-link data-voltar-planos><span>Comparar os ${SITE.planos.length} planos · ${semQuebra(aPartirMin)}</span></a>
-      <p class="fl-links"><a href="#campanha/${campId}" data-fl-ver-kit>Ver o kit por dentro</a><a href="#demonstracao/${campId}" data-fl-demo>Ver demonstração</a></p>` : `<p class="hint">O kit desta coleção está em preparação. Os carrosséis já dá para testar grátis.</p>`}
+      ${venda ? `<a class="btn ghost block" href="#campanha/${campId}" data-fl-kit-link data-voltar-planos><span>Ver os ${SITE.planos.length} planos desta campanha</span></a>` : `<p class="hint">O kit desta coleção está em preparação. Os carrosséis já dá para testar grátis.</p>`}
     </div>
+    ${venda ? planosCurtos(tema) : ""}
     <details class="fl-marca"><summary>Ver com o nome da minha marca</summary>
       <label class="campo"><span>O nome da sua marca</span><input data-fl-nome-marca maxlength="40" autocomplete="organization" enterkeyhint="done" placeholder="${esc(c.marca)}" value="${esc(nomeDigitado())}"></label></details>
     <div class="fl-outros"><p class="hint">Outros carrosséis deste kit</p><div class="fl-minis" data-fl-minis>${c.carrosseis.map(x => `<button type="button" class="fl-mini" data-fl-ir="${x.id}" aria-label="${esc(x.nome)}"><img data-capa-carr="${campId}:${x.id}" alt=""></button>`).join("")}</div></div>
@@ -383,10 +389,9 @@ function abrirFolheador(campId, carrId) {
     const nivel = x.nivel, n = c.carrosseis.length, pos = c.carrosseis.indexOf(x) + 1;
     d.querySelector("[data-fl-nome]").textContent = x.nome;
     d.querySelector("[data-fl-kit]").innerHTML = venda
-      ? `Carrossel ${pos} de ${n} do kit${nivel > 1 ? ` (entra no ${esc(GRUPOS.find(g => g[0] === nivel)[2])})` : ""}. <b>${esc(ofertaKit())}</b>: o preço é do kit inteiro, com carrosséis, roteiros de Reels, Stories e calendário.`
+      ? `Carrossel ${pos} de ${n} do kit${nivel > 1 ? `, no ${esc(GRUPOS.find(g => g[0] === nivel)[2])}` : ""}.`
       : `Carrossel ${pos} de ${n} desta coleção.`;
     d.querySelector("[data-fl-testar]").href = `#testar/${campId}/${x.id}`;
-    const dm = d.querySelector("[data-fl-demo]"); if (dm) dm.href = `#demonstracao/${campId}/${x.id}`;
     d.querySelectorAll("[data-fl-ir]").forEach(b => b.setAttribute("aria-current", String(b.dataset.flIr === x.id)));
     d.dataset.carrossel = x.id;
     car = montarCarrossel(box, null, { telas: x.telas.map((_, i) => telaCat(campId, x, i)), marca: (inp.value || "").trim() || marcaExemplo(campId, x) });
@@ -753,44 +758,34 @@ function viewEditar(campId, carrId) {
    Página própria, com endereço para compartilhar: experimentar (o botão já na abertura), assistir ao vídeo
    e consultar o passo a passo com capturas reais do editor. Volta sempre para a campanha da coleção. */
 const PASSOS_DEMO = [
-  { t: "Escolha sua foto", img: "assets/demo/passo-1-escolher.jpg", h: 555, txt: "O modelo abre no primeiro produto. Toque em Escolher minha foto e pegue uma imagem do celular. A foto não sai do seu aparelho." },
-  { t: "Personalize sua arte", img: "assets/demo/passo-2-ajustar.jpg", h: 655, txt: "A foto entra na arte e o enquadramento já fica aberto: ajuste o zoom e a posição. Troque o nome, o preço e coloque a sua marca." },
-  { t: "Baixe e publique", img: "assets/demo/passo-3-baixar.jpg", h: 576, txt: "Toque em Baixar: as telas saem em ordem, no tamanho do Instagram (1080 × 1350). No teste grátis, as telas com a sua foto levam a marca “Amostra”. No kit comprado, tudo sai sem marca." }
+  { t: "Escolha a foto", img: "assets/demo/passo-1-escolher.jpg", h: 555, txt: "O modelo abre no primeiro produto. Toque em Escolher minha foto. A foto fica só no seu celular." },
+  { t: "Personalize a arte", img: "assets/demo/passo-2-ajustar.jpg", h: 655, txt: "Ajuste o zoom e a posição da foto. Troque o nome, o preço e a sua marca." },
+  { t: "Baixe", img: "assets/demo/passo-3-baixar.jpg", h: 576, txt: "Toque em Baixar: as telas saem em ordem, no tamanho do Instagram. No teste grátis, as telas com a sua foto levam a marca “Amostra”; no kit comprado, saem sem marca." }
 ];
+/* o vídeo da demonstração: SITE.demonstracao.video (ex.: o da Chili) quando existir, senão o videoTutorial */
+const videoDemo = () => { const v = (SITE.demonstracao || {}).video; return v && v.src ? v : SITE.videoTutorial; };
 function viewDemonstracao(campId, carrId) {
   const tema = temaPorId(SITE, campId), c = CATALOGO[campId], venda = aVenda(campId);
   const x = (carrId && c.carrosseis.find(y => y.id === carrId)) || null;
-  const volta = venda ? `#campanha/${campId}` : `#galeria/${campId}`, dm = SITE.demonstracao || {};
-  const testar = `#testar/${campId}${x ? `/${x.id}` : ""}`;
+  const volta = venda ? `#campanha/${campId}` : `#galeria/${campId}`, dm = SITE.demonstracao || {}, v = videoDemo() || {};
+  const testar = `#testar/${campId}${x ? `/${x.id}` : ""}`, oque = tema && tema.publico === "servico" ? "serviço" : "produto";
   return `
   <section class="wrap topo-pag dm-pag" id="demonstracao">
     <a class="link voltar" href="${volta}">← ${esc(tema ? tema.nome : COLECOES[campId].nome)}</a>
-    <p class="eyebrow">Demonstração · ${esc(tema ? tema.nome : COLECOES[campId].nome)}</p>
     <h1 class="dm-h1">Como fica com <em>a sua foto?</em></h1>
-    <p class="lede">Escolha uma foto do celular e veja ela entrar na arte, com o nome e o preço do seu ${tema && tema.publico === "servico" ? "serviço" : "produto"}.</p>
+    <div class="dm-video" id="dm-assistir">${videoHTML(v)}</div>
     <div class="dm-exp">
-      <a class="btn grande" href="${testar}" data-dm-testar><span>Testar com minha foto</span></a>
-      <p class="hint">Abre ${x ? `o modelo <b>${esc(x.nome)}</b>` : "um modelo do kit"} já no primeiro ${tema && tema.publico === "servico" ? "serviço" : "produto"} com foto. Grátis, sem cadastro.</p>
+      <a class="btn grande" href="${testar}" data-dm-testar><span>Testar grátis com minha foto</span></a>
+      <p class="hint">Abre ${x ? `o modelo <b>${esc(x.nome)}</b>` : "o modelo"} no primeiro ${oque}. Sem cadastro.</p>
     </div>
-    <nav class="dm-ir" aria-label="Nesta página"><a href="#dm-assistir" data-dm-ir="dm-assistir">Assistir</a><a href="#dm-manual" data-dm-ir="dm-manual">Ver o passo a passo</a>${venda ? `<a href="${volta}" data-voltar-planos>Planos do kit</a>` : ""}</nav>
-  </section>
-  <section class="wrap dm-sec" id="dm-assistir" aria-labelledby="dm-assistir-t">
-    <h2 id="dm-assistir-t" class="h2-sec">Assistir</h2>
-    <div class="dm-video">${videoHTML(SITE.videoTutorial)}
-      <p class="hint">${esc((SITE.videoTutorial || {}).descricao || "")}. Toque para assistir${(SITE.videoTutorial || {}).legendas ? ", com legendas" : ""}.</p></div>
     ${dm.chiliOriginal && dm.chiliPost ? `<div class="dm-chili"><figure><img src="${esc(dm.chiliOriginal)}" alt="Foto original da Chili" loading="lazy"><figcaption>A foto original</figcaption></figure><figure><img src="${esc(dm.chiliPost)}" alt="O post pronto, feito com a mesma foto" loading="lazy"><figcaption>O post pronto</figcaption></figure></div>` : ""}
-  </section>
-  <section class="wrap dm-sec" id="dm-manual" aria-labelledby="dm-manual-t">
-    <h2 id="dm-manual-t" class="sr">Passo a passo</h2>
-    <details class="dm-manual" data-dm-manual>
-      <summary><span>Ver o passo a passo</span><span class="dm-manual-sub">Escolha sua foto → personalize sua arte → baixe e publique</span></summary>
+    <details class="dm-manual" id="dm-manual" data-dm-manual>
+      <summary><span>Ver o passo a passo</span><span class="dm-manual-sub">Escolha a foto → personalize a arte → baixe</span></summary>
       <ol class="dm-passos3">${PASSOS_DEMO.map((p, i) => `<li><figure><img src="${p.img}" alt="Captura do editor: ${esc(p.t.toLowerCase())}" width="390" height="${p.h}" loading="lazy"></figure>
         <div><span class="pg-n">0${i + 1}</span><h3>${esc(p.t)}</h3><p>${esc(p.txt)}</p></div></li>`).join("")}</ol>
+      <a class="btn grande dm-manual-bt" href="${testar}"><span>Testar grátis com minha foto</span></a>
     </details>
-    <div class="dm-fim">
-      <a class="btn grande" href="${testar}"><span>Testar com minha foto</span></a>
-      ${venda ? `<a class="btn grande ghost" href="${volta}" data-voltar-planos><span>Voltar à campanha e ver os planos</span></a>` : ""}
-    </div>
+    ${venda ? `<p class="dm-fim"><a class="link" href="${volta}" data-voltar-planos>Voltar à campanha e ver os planos →</a></p>` : ""}
   </section>`;
 }
 
@@ -1005,6 +1000,7 @@ function render(rolar = true) {
   if (r.tela === "pedido" && planoPorId(SITE, r.plano)) { estado.plano = r.plano; if (ses) guardado.set("nna-plano", r.plano, ses); }
   const chave = r.tela + (r.id || "") + (r.plano || "") + (r.carr || ""), mesma = telaAtual === chave;
   if (!mesma || !rolar) {
+    document.querySelector("dialog.fl")?.close();
     montados.forEach(m => m && m.destruir && m.destruir()); montados = [];
     app.innerHTML = r.tela === "campanha" ? viewCampanha(r.id) : r.tela === "pedido" ? viewPedido(r.id, r.plano) : r.tela === "editar" ? viewEditar(r.id, r.carr) : r.tela === "area" ? viewArea(r.id, r.carr) : r.tela === "galeria" ? viewGaleria(r.id) : r.tela === "retorno" ? viewRetorno() : r.tela === "demonstracao" ? viewDemonstracao(r.id, r.carr) : viewInicio();
     if (r.tela === "galeria") montarGaleria(r.id);
@@ -1031,9 +1027,12 @@ function render(rolar = true) {
     if (r.tela === "editar" && $("#estudio")) {
       const box = $("#estudio");
       montados.push({ destruir: () => document.querySelector(".cv-folha")?.remove() });
+      const tEd = temaPorId(SITE, box.dataset.camp);
+      guardado.set(TESTE_K + box.dataset.camp, box.dataset.carr, ses);
       montados.push(montarEstudio(box, { campanha: box.dataset.camp, carrossel: box.dataset.carr, modo: "teste", nivel: 3, toast, inicio: r.produto ? "produto" : "",
+        item: tEd && tEd.publico === "servico" ? "serviço" : "produto", planos: aVenda(box.dataset.camp) ? `#campanha/${box.dataset.camp}` : "",
         aoMarco: tipo => setTimeout(() => { if (rota().tela === "editar") abrirConvite(temaPorId(SITE, box.dataset.camp), tipo); }, tipo === "foto" ? 1400 : 900),
-        aoTrocar: id => { const h = `#editar/${box.dataset.camp}/${id}`; if (location.hash !== h) { history.replaceState(null, "", h); telaAtual = "editar" + box.dataset.camp + id; } } }));
+        aoTrocar: id => { guardado.set(TESTE_K + box.dataset.camp, id, ses); const h = `#editar/${box.dataset.camp}/${id}`; if (location.hash !== h) { history.replaceState(null, "", h); telaAtual = "editar" + box.dataset.camp + id; } } }));
     }
     if (r.tela === "area" && estado.area && estado.area.campanha) montarArea(r.id || "calendario", r.carr);
   }
@@ -1069,10 +1068,6 @@ document.addEventListener("click", e => {
     if (f === "carrossel") estado.previa.fmts.destruir(); else estado.previa.fmts.mostrar(f);
     return;
   }
-  const di = e.target.closest("[data-dm-ir]");
-  if (di) { e.preventDefault(); const alvo = document.getElementById(di.dataset.dmIr); if (!alvo) return;
-    const m = alvo.querySelector("[data-dm-manual]"); if (m) m.open = true;
-    alvo.scrollIntoView({ behavior: calmo() ? "auto" : "smooth" }); return; }
   const fo = e.target.closest("[data-folhear]");
   if (fo) { const [c, x] = fo.dataset.folhear.split(":"); abrirFolheador(c, x); return; }
   const ep = e.target.closest("[data-escolher-plano]");

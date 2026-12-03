@@ -64,7 +64,7 @@ const pick = (o, ks) => Object.fromEntries(ks.filter(k => o && o[k] != null).map
 export function montarEstudio(raiz, op) {
   const camp = CATALOGO[op.campanha]; if (!camp) { raiz.innerHTML = `<p class="aviso">Campanha não encontrada.</p>`; return null; }
   const modo = op.modo === "kit" ? "kit" : "teste", teste = modo === "teste", nivel = op.nivel || 3, toast = op.toast || (() => {});
-  const stories = op.tipo === "stories";
+  const stories = op.tipo === "stories", item = op.item || "produto";
   const marco = tipo => { if (teste && op.aoMarco) op.aoMarco(tipo); };
   const col = COLECOES[camp.id], lista = (op.pecas || camp.carrosseis).filter(x => x.nivel <= nivel);
   const N = lista[0].telas.length, H = alturaDoLayout(lista[0].telas[0].l), qtd = N === 4 ? "4" : String(N);
@@ -86,7 +86,10 @@ export function montarEstudio(raiz, op) {
         <div class="es-telas" role="list" aria-label="As ${qtd} telas ${stories ? "da sequência" : "do carrossel"}">
           ${[...Array(N).keys()].map(i => `<button type="button" class="es-tela" role="listitem" data-es-tela="${i}" aria-label="Editar a tela ${i + 1}"><canvas width="${W}" height="${H}"></canvas><span>Tela ${i + 1}</span></button>`).join("")}
         </div>
-        <p class="hint es-salvo" data-es-salvo aria-live="polite">As edições ficam salvas neste aparelho.</p>
+        <div class="es-sob">
+          <p class="hint es-salvo" data-es-salvo aria-live="polite">As edições ficam salvas neste aparelho.</p>
+          ${teste && op.planos ? `<a class="btn sm ghost es-planos" href="${esc(op.planos)}" data-es-planos data-voltar-planos hidden><span>Ver planos desta campanha</span></a>` : ""}
+        </div>
       </div>
       <div class="es-painel">
         <div class="es-abas" role="tablist" aria-label="O que editar">
@@ -125,6 +128,7 @@ export function montarEstudio(raiz, op) {
     <div class="ed-baixar">
       <h3>Baixar as imagens</h3>
       <p class="hint">${qtd} PNGs de 1080 × ${H}, numerados na ordem de postagem${teste ? ". No teste grátis, as telas com a sua foto saem com a marca AMOSTRA" : ", sem marca-d'água"}.</p>
+      ${teste ? `<p class="es-amostra" data-es-amostra hidden>Com a sua foto, o teste grátis sai com a marca “Amostra”. No kit comprado, sai sem marca.</p>` : ""}
       <div class="ed-botoes">
         ${share ? `<button type="button" class="btn" data-es-share>Salvar as ${qtd} imagens</button>` : ""}
         <button type="button" class="btn ${share ? "ghost" : ""}" data-es-png>Baixar as ${qtd} imagens</button>
@@ -194,7 +198,7 @@ export function montarEstudio(raiz, op) {
 
   /* ---------- painéis ---------- */
   /* nome da foto k desta tela, para a cliente: "Foto do produto", "Foto do produto 2" ou o rótulo da composição */
-  const nomeFoto = (lay, k) => lay.campos.some(([c]) => /^(nome|preco)\d?$/.test(c)) || !(lay.rotFotos || [])[k] ? (lay.fotos > 1 ? `Foto do produto ${k + 1}` : "Foto do produto") : lay.rotFotos[k];
+  const nomeFoto = (lay, k) => lay.campos.some(([c]) => /^(nome|preco)\d?$/.test(c)) || !(lay.rotFotos || [])[k] ? (lay.fotos > 1 ? `Foto do ${item} ${k + 1}` : `Foto do ${item}`) : lay.rotFotos[k];
   const semImagem = (t, k) => t.p[k] === 2 || !t.imgs[k];
   /* miniatura da foto k na aba Textos: "Trocar foto" (ou "Adicionar foto") e "Ajustar enquadramento" */
   function fotoNosTextos(t, lay, k) {
@@ -290,6 +294,9 @@ export function montarEstudio(raiz, op) {
     if (!teste) return;
     const t = telas[ativa];
     $("[data-es-aviso]").textContent = temPropria(t) ? "Esta tela está com a sua foto: no teste grátis ela leva a marca AMOSTRA. No plano comprado, sai limpa." : "Fotos de exemplo saem sem marca. Troque pela sua para ver como fica.";
+    // com a própria foto na arte: o caminho para os planos fica junto da prévia e o aviso da AMOSTRA junto do download
+    const propria = telas.some(temPropria), pl = $("[data-es-planos]"), am = $("[data-es-amostra]");
+    if (pl) pl.hidden = !propria; if (am) am.hidden = !propria;
   }
   function selecionar(i, rolar) {
     ativa = i;
