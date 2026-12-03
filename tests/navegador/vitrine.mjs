@@ -69,8 +69,14 @@ ok(faixa.length === 5 && faixa.every(f => lojas.includes(f.id)) && faixa[0].id =
 ok(faixa[0].w >= 230 && faixa[1].l < 390 && faixa[1].l + 40 < 390, `uma capa legível (${Math.round(faixa[0].w)} px) e parte da próxima à vista`);
 await w(page, 600);
 ok(await page.locator("[data-gl-inicio] img").first().evaluate(i => i.naturalWidth > 0), "capas reais desenhadas pelo motor do editor");
-ok((await page.locator("#negocio .gl-dica").innerText()) === "Toque em uma campanha para ver os posts por dentro." && await page.locator("#negocio .gl-dica").evaluate((d, f) => d.getBoundingClientRect().top < document.querySelector("[data-gl-inicio]").getBoundingClientRect().top), "uma orientação só, acima das capas");
+ok((await page.locator("#negocio .gl-dica").innerText()).trim() === "Deslize para ver mais campanhas. Toque em uma capa para abrir." && await page.locator("#negocio .gl-dica").evaluate((d, f) => d.getBoundingClientRect().top < document.querySelector("[data-gl-inicio]").getBoundingClientRect().top), "uma orientação só, acima das capas");
 ok(!/Folhear 4 telas|Kit com/.test(await page.locator("#negocio").innerText()) && (await page.locator("[data-gl-inicio] .gl-nome").first().innerText()) === "Presentes por orçamento", "cada card: a arte e o nome da campanha, sem textos repetidos");
+ok(await page.locator("[data-gl-setas]").isHidden(), "celular: sem setas (a próxima capa aparece pela borda)");
+{ const f0 = await page.locator("[data-gl-faixa]").evaluate(f => f.scrollLeft);
+  await arrastar(ctx, page, "[data-gl-inicio] [data-folhear]", 330, 60); await w(page, 900);
+  const f1 = await page.locator("[data-gl-faixa]").evaluate(f => f.scrollLeft);
+  ok(f1 > f0 + 100 && await page.locator(".fl").count() === 0, `deslizar move a galeria (${Math.round(f0)} → ${Math.round(f1)}) sem abrir a campanha`);
+  await page.locator("[data-gl-faixa]").evaluate(f => f.scrollTo({ left: 0 })); await w(page, 400); }
 await page.screenshot({ path: `${out}/02-negocio.png` });
 
 // folhear um carrossel: ver o que vem no kit e comparar os planos
@@ -88,8 +94,10 @@ ok((await page.locator(".fl").getAttribute("data-carrossel")) !== "ate-100" && /
 await page.locator(".fl [data-fl-fechar]").click(); await w(page, 300);
 ok(await page.locator(".fl").count() === 0, "fechar o folheador volta à galeria");
 
-// trocar o público
+// trocar o público: a nova seleção começa na primeira capa
+await page.locator("[data-gl-faixa]").evaluate(f => f.scrollTo({ left: f.scrollWidth })); await w(page, 600);
 await page.locator('#negocio [data-seg="servico"]').click(); await w(page, 1200);
+ok(await page.locator("[data-gl-faixa]").evaluate(f => f.scrollLeft) === 0, "ao trocar de público, a galeria volta à primeira capa");
 const serv = await page.locator("[data-gl-inicio] [data-folhear]").evaluateAll(bs => bs.map(b => b.dataset.folhear.split(":")[0]));
 ok(serv[0] === "seu-toque-nas-festas" && serv.length === 5 && serv.every(id => SITE.publicos.find(p => p.id === "servico").temas.some(t => t.id === id)), `“Presto serviços” mostra as coleções de serviço (${serv.join(", ")})`);
 ok((await page.locator("[data-cmp]").getAttribute("data-cmp")) === "seu-toque-nas-festas", "a comparação de planos acompanha o público");
@@ -163,6 +171,29 @@ ok(v.every(x => x.fs >= 15) && v.every(x => x.r.right <= 390 && x.r.left >= 0), 
 ok(/15 dias de Natal \+ 5 dias de Ano-Novo/.test(await page.locator("#kits .cmp-virada").innerText()) && /R\$ 189,90/.test(await page.locator("#kits .cmp-virada").innerText()), "Natal + Virada em destaque: R$ 189,90 e “15 dias de Natal + 5 dias de Ano-Novo”");
 ok(await page.locator("#kits .cmp-virada img").evaluateAll(is => is.length === 2 && is.every(i => i.naturalWidth > 0)), "Natal + Virada: uma capa de Natal e uma de Réveillon");
 ok(/kit Presentes por orçamento/.test(await page.locator("#kits .cmp-kit").innerText()), "cada preço diz que é do kit da coleção escolhida");
+await page.locator('#kits [data-plano="natal-completo"]').click(); await w(page, 300);
+{ const g = await page.locator("#kits .cmp-grade").evaluate(gr => {
+    const R = el => el.getBoundingClientRect(), q = s => [...gr.querySelectorAll(s)];
+    const cabs = q(".cmp-cab"), precos = q(".cmp-preco").map(R), radios = q(".cmp-radio").map(R), faixa = R(gr.querySelector(".cmp-faixa"));
+    const col2 = [cabs[1], ...q(".cmp-v.k2")], rots = q(".cmp-rot"), vals = q(".cmp-v.k1");
+    return {
+      precos: Math.max(...precos.map(r => r.top)) - Math.min(...precos.map(r => r.top)), radios: Math.max(...radios.map(r => r.top)) - Math.min(...radios.map(r => r.top)),
+      faixa: Math.abs(faixa.left - R(cabs[1]).left) < 2 && Math.abs(faixa.right - R(cabs[1]).right) < 2 && faixa.top <= R(cabs[1]).top + 1 && faixa.bottom >= R(col2.at(-1)).bottom - 1,
+      fundo: getComputedStyle(gr.querySelector(".cmp-faixa")).backgroundColor, on: col2.slice(1).every(c => c.classList.contains("on")) && !q(".cmp-v.k1, .cmp-v.k3").some(c => c.classList.contains("on")),
+      divisorias: [...q(".cmp-v.k2"), ...q(".cmp-v.k3")].every(c => getComputedStyle(c).borderLeftWidth === "1px") && q(".cmp-v.k1").every(c => getComputedStyle(c).borderLeftWidth === "0px"),
+      rotLargura: rots.every(r => R(r).width > R(gr).width - 30), linhas: rots.every(r => getComputedStyle(r).borderTopWidth === "1px"),
+      perto: rots.every((r, i) => R(vals[i]).top - R(r).bottom < 8) && rots.slice(1).every((r, i) => R(r).top - R(vals[i]).bottom > -1),
+      calendario: col2.map(c => c.textContent.trim()).join("|"), tag: q(".cmp-tag").length === 1 && !!gr.querySelector(".cmp-cab.v .cmp-tag") };
+  });
+  ok(g.precos < 1 && g.radios < 1, "planos: os três preços e as seleções na mesma altura (nomes em 1 ou 2 linhas)");
+  ok(g.divisorias, "planos: duas divisórias verticais finas entre as três colunas");
+  ok(g.rotLargura && g.linhas && g.perto, "planos: títulos de categoria na largura da tabela, linha suave entre categorias, cada título junto das suas quantidades");
+  ok(g.faixa && g.fundo !== "rgba(0, 0, 0, 0)" && g.on, "planos: fundo suave na coluna escolhida, do preço até o fim da tabela");
+  ok(/^Natal\s*Completo\s*R\$ 139,90\|8\|8\|5\|15 dias/.test(g.calendario), `planos: a coluna de R$ 139,90 segue até 8 carrosséis, 8 roteiros, 5 Stories e 15 dias (${g.calendario})`);
+  ok(g.tag, "planos: o selo “Com Ano-Novo” só no Natal + Virada");
+  await page.locator('#kits [data-plano="natal-virada"]').click(); await w(page, 200);
+  ok(await page.locator("#kits .cmp-grade").evaluate(gr => { const f = gr.querySelector(".cmp-faixa").getBoundingClientRect(), c = gr.querySelector(".cmp-cab.k3").getBoundingClientRect(); return Math.abs(f.left - c.left) < 2; }), "planos: o destaque acompanha a escolha da cliente");
+  await page.locator('#kits [data-plano="natal-completo"]').click(); await w(page, 200); }
 await page.locator("#kits .cmp-grade").screenshot({ path: `${out}/05-planos.png` });
 await page.locator('#kits [data-plano="natal-pronto"]').click(); await w(page, 200);
 ok(/Natal Pronto/.test(await page.locator("#kits #pl-botao").innerText()) && await page.locator("#kits [data-escolher-plano]").isVisible(), "escolher outra coluna muda o botão e oferece o Natal + Virada");
@@ -199,6 +230,22 @@ ok(await naPrimeiraTela(page, ".ab-h1") && await naPrimeiraTela(page, '[data-lq]
 ok(await semRolagem(page), "computador: sem rolagem lateral");
 await page.screenshot({ path: `${out}/10-computador-inicio.png` });
 await page.locator("#kits").scrollIntoViewIfNeeded(); await w(page, 1200);
+await page.goto(URL + "#negocio"); await w(page, 1800);
+{ const est = () => page.evaluate(() => { const f = document.querySelector("[data-gl-faixa]"); return { x: Math.round(f.scrollLeft), max: f.scrollWidth - f.clientWidth, ant: document.querySelector('[data-gl-seta="-1"]').disabled, prox: document.querySelector('[data-gl-seta="1"]').disabled, vis: !document.querySelector("[data-gl-setas]").hidden }; });
+  const e0 = await est(), cab = await page.locator(".gl-cab").evaluate(c => { const s = c.querySelector("[data-gl-setas]").getBoundingClientRect(), g = document.querySelector("[data-gl-inicio]").getBoundingClientRect(); return s.right >= g.right - 2 && s.bottom <= g.top; });
+  ok(e0.vis && e0.max > 0 && e0.ant && !e0.prox && cab, "computador: setas ← → no canto direito, acima das capas; ← desativada no começo");
+  ok((await page.locator("#negocio .gl-dica").innerText()).trim() === "Clique em uma campanha para ver os posts por dentro.", "computador: orientação para clicar");
+  const passo = await page.locator("[data-gl-faixa] > *").first().evaluate(el => el.getBoundingClientRect().width);
+  await page.locator('[data-gl-seta="1"]').click(); await w(page, 900); const e1 = await est();
+  ok(Math.abs(e1.x - Math.min(e0.max, passo + 12)) < 4 && !e1.ant, `computador: → avança uma campanha (${e1.x} px)`);
+  for (let i = 0; i < 6 && !(await est()).prox; i++) { await page.locator('[data-gl-seta="1"]').click(); await w(page, 800); }
+  const e2 = await est(); ok(e2.prox && e2.x >= e2.max - 2, "computador: → desativada ao chegar ao fim");
+  await page.locator('[data-gl-seta="-1"]').click(); await w(page, 900); ok((await est()).x < e2.x, "computador: ← volta uma campanha");
+  await page.locator('#negocio [data-seg="servico"]').click(); await w(page, 900); const e3 = await est();
+  ok(e3.x === 0 && e3.ant && !e3.prox, "computador: ao trocar de público, volta à primeira capa");
+  await page.locator('#negocio [data-seg="loja"]').click(); await w(page, 600);
+  ok(await semRolagem(page), "computador: galeria sem rolagem lateral da página"); }
+await page.goto(URL + "#kits"); await w(page, 1500);
 ok(await page.locator("#kits .cmp-rot").first().evaluate(el => getComputedStyle(el).gridColumnStart === "1" && el.getBoundingClientRect().width < 400), "computador: tabela com os rótulos na 1ª coluna");
 await page.screenshot({ path: `${out}/11-computador-planos.png` });
 await page.goto(URL + "#campanha/seu-toque-nas-festas"); await w(page, 2000);

@@ -75,12 +75,13 @@ function tabelaPlanos(tema, { home = false } = {}) {
   const sel = planoAtual(), c = CATALOGO[tema.id], demo = DEMOS[tema.id];
   const natal = (demo && demo.abertura && demo.abertura.carrossel) || c.carrosseis[0].id, rev = (c.carrosseis.find(x => x.nivel === 3) || {}).id;
   const virada = SITE.planos.find(p => p.nivel === topoNivel);
-  const cls = (p, base) => `${base}${p.nivel === topoNivel ? " v" : ""}${p.id === sel.id ? " on" : ""}`;
+  const cls = (p, base) => `${base} k${SITE.planos.indexOf(p) + 1}${p.nivel === topoNivel ? " v" : ""}${p.id === sel.id ? " on" : ""}`;
   return `<div class="cmp" data-cmp="${tema.id}" ${home ? "data-cmp-home" : ""}>
     <p class="cmp-kit">Preços do kit <b>${esc(tema.nome)}</b>. Pagamento único, sem mensalidade.</p>
-    <div class="cmp-grade" role="radiogroup" aria-label="Planos do kit ${esc(tema.nome)}">
+    <div class="cmp-grade" role="radiogroup" aria-label="Planos do kit ${esc(tema.nome)}" style="--linhas:${LINHAS_PLANO.length}">
+      <span class="cmp-faixa" aria-hidden="true" style="--c:${SITE.planos.indexOf(sel) + 1}"></span>
       ${SITE.planos.map(p => `<button type="button" class="${cls(p, "cmp-cab")}" role="radio" aria-checked="${p.id === sel.id}" tabindex="${p.id === sel.id ? 0 : -1}" data-plano="${p.id}">
-        ${p.nivel === topoNivel ? `<span class="cmp-tag">Com Ano-Novo</span>` : ""}<b class="cmp-nome">${esc(p.nome)}</b><span class="cmp-preco num">${fmtBRL(p.preco)}</span><span class="cmp-radio" aria-hidden="true"></span></button>`).join("")}
+        ${p.nivel === topoNivel ? `<span class="cmp-tag">Com Ano-Novo</span>` : ""}<b class="cmp-nome"><span>${esc(p.nome)}</span></b><span class="cmp-preco num">${fmtBRL(p.preco)}</span><span class="cmp-radio" aria-hidden="true"></span></button>`).join("")}
       ${LINHAS_PLANO.map(([rot, f]) => `<p class="cmp-rot">${rot}</p>${SITE.planos.map(p => { const v = f(p);
         return `<p class="${cls(p, "cmp-v")}${vazio(v) ? " nao" : v.length > 6 ? " longo" : ""}" data-col="${p.id}">${vazio(v) ? `<span aria-hidden="true">—</span><span class="sr">${esc(p.nome)}: não inclui</span>` : esc(v)}</p>`; }).join("")}`).join("")}
     </div>
@@ -260,7 +261,10 @@ function viewInicio() {
     <div class="seg seg-abas" role="radiogroup" aria-labelledby="neg-t">
       ${SITE.publicos.map(p => `<button type="button" role="radio" data-seg="${p.id}" aria-checked="${p.id === seg}">${rotPublico(p.id)}</button>`).join("")}
     </div>
-    <p class="gl-dica">Toque em uma campanha para ver os posts por dentro.</p>
+    <div class="gl-cab">
+      <p class="gl-dica"><span class="gl-dica-toque">Deslize para ver mais campanhas. Toque em uma capa para abrir.</span><span class="gl-dica-clique">Clique em uma campanha para ver os posts por dentro.</span></p>
+      <div class="gl-setas" data-gl-setas hidden><button type="button" class="gl-seta" data-gl-seta="-1" aria-label="Campanha anterior"><span aria-hidden="true">←</span></button><button type="button" class="gl-seta" data-gl-seta="1" aria-label="Próxima campanha"><span aria-hidden="true">→</span></button></div>
+    </div>
     <div data-gl-inicio>${galeriaInicio(seg)}</div>
   </section>
 
@@ -430,18 +434,37 @@ function montarInicio() {
     const g = neg.querySelector("[data-gl-inicio]"); g.innerHTML = galeriaInicio(novo); montarCapasCampanhas(g); guardarFaixa();
     document.querySelectorAll("[data-demo-link]").forEach(a => a.setAttribute("href", `#demonstracao/${t.id}`));
     const ph = $("[data-planos-home]"); if (ph) { ph.innerHTML = tabelaPlanos(t, { home: true }); montarCapasCampanhas(ph); }
+    // a nova seleção começa na primeira capa
+    const f = neg.querySelector("[data-gl-faixa]"); if (f) f.scrollLeft = 0; guardarFaixa(); setas();
   }
+  /* setas do computador (← →): só quando há mais capas do que cabem; uma campanha por clique */
+  const faixa = () => neg.querySelector("[data-gl-faixa]"), fino = matchMedia("(hover:hover) and (pointer:fine)");
+  function setas() {
+    const f = faixa(), s = neg.querySelector("[data-gl-setas]"); if (!f || !s) return;
+    const max = f.scrollWidth - f.clientWidth; s.hidden = !(fino.matches && max > 2);
+    s.querySelector('[data-gl-seta="-1"]').disabled = f.scrollLeft <= 2;
+    s.querySelector('[data-gl-seta="1"]').disabled = f.scrollLeft >= max - 2;
+  }
+  neg.addEventListener("click", e => { const b = e.target.closest("[data-gl-seta]"); if (!b) return; const f = faixa(), it = f && f.firstElementChild; if (!it) return;
+    const passo = it.getBoundingClientRect().width + parseFloat(getComputedStyle(f).columnGap || 0);
+    f.scrollBy({ left: +b.dataset.glSeta * passo, behavior: calmo() ? "auto" : "smooth" }); }, { signal: ac.signal });
+  addEventListener("resize", setas, { signal: ac.signal });
+  /* deslizar a galeria não abre uma campanha por engano: um toque que andou (ou que para a faixa ainda em movimento) não conta */
+  let p0 = null, andou = false, rolouEm = 0;
+  neg.addEventListener("pointerdown", e => { if (!e.target.closest("[data-gl-faixa]")) return; p0 = [e.clientX, e.clientY]; andou = Date.now() - rolouEm < 120; }, { capture: true, signal: ac.signal });
+  neg.addEventListener("pointermove", e => { if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 10) andou = true; }, { capture: true, signal: ac.signal });
+  neg.addEventListener("click", e => { if (!e.target.closest("[data-gl-faixa] [data-folhear]")) return; if (andou) { e.preventDefault(); e.stopPropagation(); } p0 = null; andou = false; }, { capture: true, signal: ac.signal });
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-seg], [data-seg-kits]"); if (b) { trocar(b.dataset.seg || b.dataset.segKits); return; }
   }, { signal: ac.signal });
   neg.addEventListener("keydown", e => { const b = e.target.closest(".seg [data-seg]"); if (!b || !/Arrow(Left|Right|Up|Down)/.test(e.key)) return; e.preventDefault();
     const ids = SITE.publicos.map(p => p.id), nx = ids[(ids.indexOf(estado.publico) + 1) % ids.length]; trocar(nx); neg.querySelector(`.seg [data-seg="${nx}"]`).focus(); }, { signal: ac.signal });
-  neg.addEventListener("scroll", e => { if (e.target.matches && e.target.matches("[data-gl-faixa]")) { clearTimeout(guardarFaixa.t); guardarFaixa.t = setTimeout(guardarFaixa, 150); } }, { capture: true, signal: ac.signal });
+  neg.addEventListener("scroll", e => { if (e.target.matches && e.target.matches("[data-gl-faixa]")) { rolouEm = Date.now(); setas(); clearTimeout(guardarFaixa.t); guardarFaixa.t = setTimeout(guardarFaixa, 150); } }, { capture: true, signal: ac.signal });
   // "Conheça a Eduarda" pelo rodapé ou pelo menu: a apresentação já abre
   if (rota().ancora === "quem-somos") { const d = $("[data-quem]"); if (d) d.open = true; }
   const volta = montarVolta(raiz.querySelector(".ab-vp"), ac.signal);
   const leque = montarLeque(raiz.querySelector("[data-leque]"), ac.signal);
-  requestAnimationFrame(rolarAColecao);
+  requestAnimationFrame(() => { rolarAColecao(); setas(); });
   return { destruir: () => { ac.abort(); volta.parar(); leque && leque.parar(); } };
 }
 /* leque da abertura: 3 capas à vista (a da frente maior); deslizar ou tocar numa capa de lado traz ela para a frente;
@@ -563,6 +586,7 @@ function aplicarPlano(id, foco) {
   estado.plano = p.id; if (ses) guardado.set("nna-plano", p.id, ses);
   cmp.querySelectorAll("[data-plano]").forEach(el => { const on = el.dataset.plano === p.id; el.classList.toggle("on", on); el.setAttribute("aria-checked", String(on)); el.tabIndex = on ? 0 : -1; if (on && foco) el.focus(); });
   cmp.querySelectorAll("[data-col]").forEach(el => el.classList.toggle("on", el.dataset.col === p.id));
+  cmp.querySelector(".cmp-faixa")?.style.setProperty("--c", SITE.planos.indexOf(p) + 1);
   cmp.querySelectorAll("[data-escolher-plano]").forEach(b => { b.hidden = b.dataset.escolherPlano === p.id; });
   cmp.querySelector("#pl-escolhido").outerHTML = resumoPlano(tema, p);
   cmp.querySelector("#pl-botao").innerHTML = botaoPlano(tema, p, home);
