@@ -86,15 +86,18 @@ export const SITE = {
      chamada + botao: o que aparece antes de abrir; texto: os parágrafos da apresentação completa.
      foto: retrato real (ex.: "assets/equipe/eduarda.jpg"); vazio = a seção fica só com tipografia. */
   quemSomos: {
-    titulo: "Quem está por trás da POSTAGI",
-    chamada: "Sou Eduarda, criadora da POSTAGI.",
-    botao: "Conheça a Eduarda",
+    titulo: "Quem está por trás da POSTAGI?",
+    chamada: "Somos Eduarda e Arthur, e a POSTAGI é um projeto nosso.",
+    botao: "Conheça a gente",
     texto: [
-      "Sou Eduarda, criadora da POSTAGI. Trabalho com marketing e curso Marketing na PUC. Na Chili, a loja da minha família, acompanho de perto a rotina de quem precisa conciliar o atendimento aos clientes com a comunicação da marca, especialmente em dezembro.",
-      "Essa experiência inspirou o Natal no Ar. Criei as campanhas para que lojistas e profissionais possam abrir o calendário, saber o que publicar naquele dia e adaptar cada peça com suas fotos e suas palavras. A ideia é facilitar o planejamento e preservar o que torna cada negócio reconhecível para seus clientes."
+      "Somos Eduarda e Arthur, e a POSTAGI é um projeto nosso. A Eduarda é graduanda em Marketing pela PUCRS e cria campanhas para diferentes marcas. O Arthur é formado em Sistemas de Informação pela UFSM e cuida do desenvolvimento da plataforma.",
+      "O Natal no Ar começou com uma pergunta que a gente se fez: e se, quando chegasse a correria de dezembro, a campanha de Natal da loja já estivesse pronta?",
+      "Foi com essa ideia que criamos os kits. Tu escolhe o que mais combina com a tua loja e, mesmo num dia cheio, pode abrir o calendário e saber o que postar. As ideias já estão ali. O teu toque vem nas fotos que tu escolhe e no jeito que só tu tem de conversar com os teus clientes."
     ],
-    nome: "Eduarda",
-    cargo: "Criadora da POSTAGI",
+    // despedida: linha antes da assinatura; nome: assinatura em destaque; cargo: linha menor (opcional)
+    despedida: "Com carinho,",
+    nome: "Eduarda e Arthur",
+    cargo: "",
     foto: ""
   },
   /* Página "Como fica com a sua foto?" (#demonstracao).

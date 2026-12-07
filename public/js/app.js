@@ -314,7 +314,7 @@ function quemSomosHTML(q) {
       <div class="quem-corpo">
         ${q.foto ? `<img class="quem-foto" src="${esc(q.foto)}" alt="${esc(q.nome || "")}" width="320" height="400" loading="lazy">` : ""}
         <div class="quem-texto">${pars.map(p => `<p>${esc(p)}</p>`).join("")}
-          <p class="quem-ass"><span>${esc(q.nome || "")}</span>${esc(q.cargo || "")}</p></div>
+          ${q.despedida ? `<p class="quem-desp">${esc(q.despedida)}</p>` : ""}<p class="quem-ass"><span>${esc(q.nome || "")}</span>${esc(q.cargo || "")}</p></div>
       </div>
     </details>
   </section>`;

@@ -122,10 +122,10 @@ ok(ordem.every(Number.isFinite) && ordem[0] < ordem[1] && ordem[1] < ordem[2] &&
 ok(await page.locator("#demonstracao-convite video").count() === 0 && /Ver demonstração/.test(await page.locator("#demonstracao-convite .btn").innerText()), "na página inicial, só o convite compacto (o vídeo fica na demonstração)");
 
 // Quem está por trás da POSTAGI
-ok((await page.locator("#quem-t").innerText()) === "Quem está por trás da POSTAGI" && /Conheça a Eduarda/.test(await page.locator("#quem-somos summary").innerText()) && !(await page.locator("[data-quem]").evaluate(d => d.open)), "Quem está por trás: título exato e chamada “Conheça a Eduarda”");
+ok((await page.locator("#quem-t").innerText()) === "Quem está por trás da POSTAGI?" && /Conheça a gente/.test(await page.locator("#quem-somos summary").innerText()) && !(await page.locator("[data-quem]").evaluate(d => d.open)), "Quem está por trás: título exato e chamada “Conheça a gente”");
 await page.locator("#quem-somos summary").click(); await w(page, 400);
 const qt = await page.locator("#quem-somos .quem-texto").innerText();
-ok(SITE.quemSomos.texto.every(p => qt.includes(p)) && /Na Chili, a loja da minha família/.test(qt), "ao tocar: a apresentação completa");
+ok(SITE.quemSomos.texto.every(p => qt.includes(p)) && /Com carinho,\s*Eduarda e Arthur/.test(qt), "ao tocar: a apresentação completa");
 ok(await page.locator("#quem-somos img").count() === (SITE.quemSomos.foto ? 1 : 0) && await page.locator("#quem-somos video").count() === 0, "só tipografia enquanto não houver retrato (sem foto de banco nem espaço vazio)");
 await page.locator("#quem-somos").screenshot({ path: `${out}/04-quem-somos.png` });
 await page.locator("#quem-somos summary").click(); await w(page, 200);
