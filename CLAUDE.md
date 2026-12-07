@@ -241,6 +241,7 @@ Ao final, entregue:
 - [x] Repaginação para quem chega pelo WhatsApp no celular (branch `repaginacao`, prévia na Cloudflare; aguardando revisão antes do domínio oficial) (03/12/2026)
 - [x] Direção "papel + leque": capas em leque na abertura, "Escolha pelo seu negócio", demonstração em página própria, Quem está por trás com "Conheça a Eduarda" (branch `repaginacao`, aguardando revisão) (03/12/2026)
 - [x] Refinamento final do percurso escolher → experimentar → planos: galeria só com arte e nome, folheador com 2 ações e os planos com quantidades, demonstração título → vídeo → Testar grátis, "Ver planos desta campanha" junto da prévia (branch `repaginacao`, aguardando revisão) (03/12/2026)
+- [x] Repaginação, leque, refinamento, setas da galeria e tabela de planos publicados em postagi.com.br (merge da `repaginacao` na `main`, Arthur pediu em 06/12/2026)
 
 ### Pendências do Arthur para abrir as vendas
 - **Pagamento: InfinitePay (decidido em 30/11/2026, conta criada).** Teste na prévia da branch `pagamento-infinitepay` (variáveis só no ambiente Preview, R$ 1,00 por pedido com `PRECO_TESTE_CENTAVOS`); passo a passo em `docs/pagamento-infinitepay.md`. Nenhuma variável estava cadastrada na Vercel em 30/11/2026 (nem `ACESSO_SECRET`: a área da cliente não abre sem ele). O IPG do Sicredi continua no código como alternativa (inativo).
