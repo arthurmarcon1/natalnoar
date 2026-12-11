@@ -58,6 +58,7 @@ const pick = (o, ks) => Object.fromEntries(ks.filter(k => o && o[k] != null).map
  * @param raiz    elemento
  * @param op      { campanha, carrossel, modo: "teste"|"kit", nivel (1..3), toast, aoTrocar?(id),
  *                  aoMarco?("foto"|"baixar") (teste grátis: trocou a 1ª foto própria / baixou as telas),
+ *                  aoFoto?() (teste grátis: uma foto própria entrou na arte, na hora; para os números do site),
  *                  pecas?: lista própria (ex.: sequências de Stories da área paga, cada uma { id, nivel, nome, ideia, telas }),
  *                  tipo?: "carrossel" | "stories", lateral?(peça) → HTML da coluna ao lado (no lugar da legenda) }
  */
@@ -429,6 +430,7 @@ export function montarEstudio(raiz, op) {
       idb("put", fotoChave(ativa, k), f);
       guardarTelas(); aviso(); agendar(ativa);
       toast(teste ? "Foto trocada. No teste grátis, esta tela leva a marca AMOSTRA." : "Foto trocada.");
+      if (teste && op.aoFoto) op.aoFoto();
       // vindo da aba Textos: vai direto ao enquadramento; o convite de compra espera ela sair da aba Fotos
       if (deTextos) { irParaFoto(k); conviteFoto = true; } else { painelFotos(); marco("foto"); }
     } catch { toast("Não consegui abrir essa foto. Tente outra (JPG ou PNG)."); }

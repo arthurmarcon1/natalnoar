@@ -1,0 +1,68 @@
+// Números do site: /api/evento (navegador), /api/numeros (leitura com ADMIN_TOKEN) e o Durable Object Contador.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+
+process.env.ACESSO_SECRET = "0123456789abcdef0123456789abcdef-num";
+process.env.ADMIN_TOKEN = "admin-num";
+const worker = (await import("../cloudflare/worker.js")).default;
+const { Contador } = await import("../cloudflare/worker.js");
+const { registrar, resumir, desdeDias, diaBR, usarContador } = await import("../api/_contador.js");
+
+/* Durable Object de verdade (cloudflare/contador.js) sobre SQLite do Node, no lugar do da Cloudflare */
+function namespaceFalso() {
+  const db = new DatabaseSync(":memory:");
+  const sql = { exec(q, ...p) { const st = db.prepare(q); const linhas = /^\s*SELECT/i.test(q) ? st.all(...p).map(l => ({ ...l })) : (st.run(...p), []); return { toArray: () => linhas }; } };
+  const obj = new Contador({ storage: { sql } });
+  return { idFromName: n => n, get: () => ({ fetch: (u, init) => obj.fetch(new Request(u, init)) }) };
+}
+const env = { ASSETS: { fetch: () => new Response("arquivo") }, CONTADOR: namespaceFalso() };
+const pedir = (caminho, init) => worker.fetch(new Request("https://postagi.com.br" + caminho, init), env);
+const evento = e => pedir("/api/evento", { method: "POST", body: JSON.stringify({ e }) });
+const numeros = (q = "", token = "admin-num") => pedir(`/api/numeros${q}`, { headers: token ? { "x-admin-token": token } : {} });
+
+test("/api/evento aceita os momentos do navegador e recusa o resto", async () => {
+  for (const e of ["visita", "visita", "teste", "foto", "baixou", "pedido"]) assert.equal((await evento(e)).status, 200);
+  assert.equal((await evento("pago")).status, 400, "pagou só o servidor registra");
+  assert.equal((await evento("pagamento")).status, 400);
+  assert.equal((await evento("<script>")).status, 400);
+  assert.equal((await pedir("/api/evento", { method: "POST", body: "{" })).status, 400);
+  assert.equal((await pedir("/api/evento")).status, 405);
+});
+
+test("/api/numeros pede o ADMIN_TOKEN e soma o que foi registrado hoje", async () => {
+  assert.equal((await numeros("", "")).status, 401);
+  assert.equal((await numeros("", "errado")).status, 401);
+  const r = await numeros("?dias=1");
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  const d = await r.json();
+  assert.deepEqual(d.totais, { visita: 2, teste: 1, foto: 1, baixou: 1, pedido: 1, pagamento: 0, pago: 0 });
+  assert.equal(d.porDia.length, 1);
+  assert.equal(d.porDia[0].dia, diaBR());
+  assert.equal(d.eventos[0].nome, "Visitaram o site");
+});
+
+test("pagou conta uma vez por pedido, mesmo com avisos repetidos; dias antigos ficam fora do período", async () => {
+  usarContador((await import("../cloudflare/contador.js")).contadorDO(env.CONTADOR));
+  assert.equal(await registrar("pago", { unico: "PG-1" }), true);
+  assert.equal(await registrar("pago", { unico: "PG-1" }), false);
+  assert.equal(await registrar("pago", { unico: "PG-2" }), true);
+  assert.equal(await registrar("visita", { data: new Date(Date.now() - 40 * 864e5) }), true);
+  assert.equal(await registrar("inventado"), false);
+  const d30 = await (await numeros("?dias=30")).json(), tudo = await (await numeros("?dias=0")).json();
+  assert.equal(d30.totais.pago, 2);
+  assert.equal(d30.totais.visita, 2);
+  assert.equal(tudo.totais.visita, 3);
+  assert.equal(tudo.desde, null);
+});
+
+test("resumo e período em horário de Brasília", () => {
+  assert.equal(diaBR(new Date("2026-12-11T02:00:00Z")), "2026-12-10"); // 23h em Brasília
+  assert.equal(desdeDias(1, new Date("2026-12-11T15:00:00Z")), "2026-12-11");
+  assert.equal(desdeDias(7, new Date("2026-12-11T15:00:00Z")), "2026-12-05");
+  assert.equal(desdeDias(0), "");
+  const r = resumir([{ dia: "2026-12-10", evento: "visita", n: 3 }, { dia: "2026-12-11", evento: "visita", n: 2 }, { dia: "2026-12-11", evento: "teste", n: 1 }]);
+  assert.equal(r.totais.visita, 5);
+  assert.deepEqual(r.dias.map(l => l.dia), ["2026-12-11", "2026-12-10"]);
+});

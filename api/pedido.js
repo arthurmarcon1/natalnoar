@@ -8,6 +8,7 @@ import { json, lerCorpo } from "./_http.js";
 import { segredoConfere } from "../private/acesso.js";
 import { criarPedido, criarLink, resumoPedido, baseDoSite, tokenWebhook, precoTestePrevia } from "../private/pagamento.js";
 import { provedorAtivo, formularioIPG } from "../private/ipg.js";
+import { registrar } from "./_contador.js";
 
 export default async function handler(req, res) {
   const segredoOk = !!(process.env.ACESSO_SECRET && process.env.ACESSO_SECRET.length >= 32);
@@ -21,8 +22,11 @@ export default async function handler(req, res) {
   try {
     const segredo = process.env.ACESSO_SECRET, pedido = criarPedido({ campanha: corpo.campanha, plano: corpo.plano, email, teste }, segredo), base = baseDoSite(req);
     const provedor = provedorAtivo();
-    if (provedor === "ipg") return json(res, 200, { formulario: formularioIPG(pedido, { base, segredo, tokenAviso: tokenWebhook(segredo) }), pedido: pedido.nsu, resumo: resumoPedido(pedido) });
+    // números do site: foi para o pagamento (pedidos com preço de teste não contam)
+    const contar = () => pedido.teste ? null : registrar("pagamento");
+    if (provedor === "ipg") { const formulario = formularioIPG(pedido, { base, segredo, tokenAviso: tokenWebhook(segredo) }); await contar(); return json(res, 200, { formulario, pedido: pedido.nsu, resumo: resumoPedido(pedido) }); }
     const url = await criarLink(pedido, { base, segredo });
+    await contar();
     return json(res, 200, { url, pedido: pedido.nsu, resumo: resumoPedido(pedido) });
   } catch (e) { return json(res, e.status || 500, { erro: e.status ? e.message : "Não foi possível iniciar o pagamento." }); }
 }

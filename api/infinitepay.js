@@ -6,6 +6,7 @@ import { json, lerCorpo } from "./_http.js";
 import { lerPedido, conferirPagamento, acessoDoPedido, tokenWebhook, baseDoSite } from "../private/pagamento.js";
 import { entregar } from "../private/entrega.js";
 import { segredoConfere } from "../private/acesso.js";
+import { registrar } from "./_contador.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { erro: "Método não permitido." }, { Allow: "POST" });
@@ -22,6 +23,7 @@ export default async function handler(req, res) {
   if (!pedido) return json(res, 200, { ok: true, ignorado: "pedido-desconhecido" });           // não é nosso: não adianta repetir
   const c = await conferirPagamento(pedido, { transacao: d.transaction_nsu, slug: d.invoice_slug || d.slug });
   if (!c.pago) return json(res, /^http-5/.test(c.motivo) ? 400 : 200, { ok: !/^http-5/.test(c.motivo), pago: false, motivo: c.motivo });
+  if (!pedido.teste) await registrar("pago", { unico: pedido.ordem || pedido.nsu });       // números do site (avisos repetidos não somam)
   const acesso = acessoDoPedido(pedido, segredo, baseDoSite(req));
   const envio = await entregar(pedido, acesso);
   // e-mail não saiu: 400 para a InfinitePay tentar de novo (o acesso é o mesmo; a cliente também pode reenviar na página)

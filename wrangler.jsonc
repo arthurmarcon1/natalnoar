@@ -13,6 +13,9 @@
     "run_worker_first": ["/api/*"]
   },
   "observability": { "enabled": true },
+  // Números do site (visitas, teste grátis, pagamento): um Durable Object com SQLite, grátis. Ver api/_contador.js.
+  "durable_objects": { "bindings": [{ "name": "CONTADOR", "class_name": "Contador" }] },
+  "migrations": [{ "tag": "v1-contador", "new_sqlite_classes": ["Contador"] }],
   // Mantém as variáveis de texto criadas no painel a cada publicação.
   "keep_vars": true,
   // Prévias das branches (comando "wrangler preview" do painel): usam a configuração principal.
@@ -23,7 +26,8 @@
     "previa": {
       "name": "postagi-previa",
       "vars": { "AMBIENTE": "previa" },
-      "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
+      "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+      "durable_objects": { "bindings": [{ "name": "CONTADOR", "class_name": "Contador" }] }
     }
   }
 }

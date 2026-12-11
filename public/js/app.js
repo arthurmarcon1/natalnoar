@@ -23,6 +23,14 @@ const guardado = {
   set(k, v, area = localStorage) { try { v == null ? area.removeItem(k) : area.setItem(k, v); } catch {} }
 };
 const ses = (() => { try { return sessionStorage; } catch { return null; } })();
+/* números do site (api/evento.js): cada momento conta uma vez por visita, sem nada pessoal.
+   O aparelho que abriu /numeros.html (o do Arthur) não conta. */
+function contar(e) {
+  if (!ses || guardado.get("nna-nao-contar", "") || guardado.get("nna-ev:" + e, "", ses)) return;
+  guardado.set("nna-ev:" + e, "1", ses);
+  const corpo = JSON.stringify({ e });
+  try { if (!(navigator.sendBeacon && navigator.sendBeacon("/api/evento", corpo))) fetch("/api/evento", { method: "POST", body: corpo, keepalive: true }).catch(() => {}); } catch {}
+}
 const estado = {
   publico: publicoPorId(SITE, guardado.get("nna-publico", "loja")) ? guardado.get("nna-publico", "loja") : "loja",
   plano: planoPorId(SITE, ses && guardado.get("nna-plano", "", ses)) ? guardado.get("nna-plano", "", ses) : [...SITE.planos].sort((a, b) => b.nivel - a.nivel)[0].id,
@@ -1031,7 +1039,7 @@ function render(rolar = true) {
     if (r.tela === "inicio") { montados.push(montarInicio()); montarCapasCampanhas(); }
     if (r.tela === "retorno") montados.push(montarRetorno());
     if (r.tela === "demonstracao") { const ac = new AbortController(), v = montarVideo(ac.signal); montados.push({ destruir: () => { ac.abort(); v && v.pause(); } }); }
-    if (r.tela === "pedido") prepararPagamento();
+    if (r.tela === "pedido") { prepararPagamento(); contar("pedido"); }
     document.body.dataset.tela = r.tela;
     /* páginas da coleção Natal no Ar mantêm a identidade natalina; o resto segue a POSTAGI */
     if (["campanha", "galeria", "editar", "demonstracao"].includes(r.tela)) { document.body.dataset.colecao = "natal"; app.insertAdjacentHTML("afterbegin", `<p class="trilha"><span>POSTAGI</span><span aria-hidden="true">/</span><span class="natal-nome"><span aria-hidden="true">✦</span> Natal no Ar</span></p>`); }
@@ -1052,10 +1060,12 @@ function render(rolar = true) {
       const box = $("#estudio");
       montados.push({ destruir: () => document.querySelector(".cv-folha")?.remove() });
       const tEd = temaPorId(SITE, box.dataset.camp);
+      contar("teste");
       guardado.set(TESTE_K + box.dataset.camp, box.dataset.carr, ses);
       montados.push(montarEstudio(box, { campanha: box.dataset.camp, carrossel: box.dataset.carr, modo: "teste", nivel: 3, toast, inicio: r.produto ? "produto" : "",
         item: tEd && tEd.publico === "servico" ? "serviço" : "produto", planos: aVenda(box.dataset.camp) ? `#campanha/${box.dataset.camp}` : "",
-        aoMarco: tipo => setTimeout(() => { if (rota().tela === "editar") abrirConvite(temaPorId(SITE, box.dataset.camp), tipo); }, tipo === "foto" ? 1400 : 900),
+        aoFoto: () => contar("foto"),
+        aoMarco: tipo => (tipo === "baixar" && contar("baixou")) || setTimeout(() => { if (rota().tela === "editar") abrirConvite(temaPorId(SITE, box.dataset.camp), tipo); }, tipo === "foto" ? 1400 : 900),
         aoTrocar: id => { guardado.set(TESTE_K + box.dataset.camp, id, ses); const h = `#editar/${box.dataset.camp}/${id}`; if (location.hash !== h) { history.replaceState(null, "", h); telaAtual = "editar" + box.dataset.camp + id; } } }));
     }
     if (r.tela === "area" && estado.area && estado.area.campanha) montarArea(r.id || "calendario", r.carr);
@@ -1140,6 +1150,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.b
   const itens = [e.razaoSocial && esc(e.razaoSocial), e.cnpj && `CNPJ ${esc(e.cnpj)}`, e.email && `<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`, w && `<a href="${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`].filter(Boolean);
   if (itens.length) { el.innerHTML = itens.map(i => `<span>${i}</span>`).join(""); el.hidden = false; } })();
 if (document.fonts) document.fonts.ready.then(() => document.documentElement.classList.add("fontes-ok"));
+contar("visita");
 render();
 /* revisão do pedido: continuar para o pagamento */
 document.addEventListener("submit", e => { const f = e.target.closest("[data-pagar]"); if (!f) return; e.preventDefault(); enviarPedido(f); });

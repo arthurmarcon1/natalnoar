@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Números do site · POSTAGI</title>
+<link rel="icon" href="assets/marca/icone-192.png">
+<style>
+  :root { --fundo:#FBF7EC; --fundo-2:#F4EDE0; --tinta:#32142F; --coral:#FF593F; --coral-texto:#CC3B22; --suave:#6b5867; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { color: var(--suave); margin: 0 0 20px; font-size: .95rem; }
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid #d8cdbf; border-radius: 12px; background: #fff; color: inherit; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--coral); color: var(--tinta); cursor: pointer; }
+  .periodos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+  .periodos button { background: var(--fundo-2); font-weight: 500; padding: 8px 14px; }
+  .periodos button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+  .erro { color: var(--coral-texto); font-weight: 600; }
+  .funil { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 10px; }
+  .funil li { background: #fff; border-radius: 16px; padding: 12px 14px; }
+  .linha { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .n { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pc { color: var(--suave); font-size: .85rem; margin-top: 2px; }
+  .barra { height: 6px; background: var(--fundo-2); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .barra span { display: block; height: 100%; background: var(--coral); border-radius: 3px; }
+  .leitura { background: var(--fundo-2); border-radius: 16px; padding: 14px 16px; margin: 0 0 24px; }
+  .leitura p { margin: 0 0 8px; } .leitura p:last-child { margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  .tabela { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #e8dfd2; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; color: var(--suave); }
+  .nota { color: var(--suave); font-size: .85rem; margin-top: 20px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Números do site</h1>
+  <p class="sub">Quantas visitas chegam em cada passo. Cada passo conta uma vez por visita, sem nenhum dado pessoal.</p>
+
+  <form id="entrar">
+    <input id="senha" type="password" autocomplete="current-password" placeholder="ADMIN_TOKEN" aria-label="Senha (ADMIN_TOKEN)" required>
+    <button type="submit">Ver</button>
+  </form>
+  <p class="erro" id="erro" hidden></p>
+
+  <section id="painel" hidden>
+    <div class="periodos" role="group" aria-label="Período">
+      <button type="button" data-dias="1">Hoje</button>
+      <button type="button" data-dias="7" aria-pressed="true">7 dias</button>
+      <button type="button" data-dias="30">30 dias</button>
+      <button type="button" data-dias="0">Tudo</button>
+    </div>
+    <ol class="funil" id="funil"></ol>
+    <div class="leitura" id="leitura"></div>
+    <h2>Por dia</h2>
+    <div class="tabela"><table id="dias"></table></div>
+    <p class="nota">Este aparelho não entra na contagem. A contagem começou quando esta página foi publicada; o que veio antes não aparece.</p>
+  </section>
+</main>
+<script>
+  "use strict";
+  // o aparelho de quem acompanha os números não conta como visita
+  try { localStorage.setItem("nna-nao-contar", "1"); } catch {}
+  const $ = s => document.querySelector(s);
+  const CURTOS = { visita: "Visitas", teste: "Teste", foto: "Foto", baixou: "Baixou", pedido: "Pedido", pagamento: "Pagar", pago: "Pagou" };
+  let senha = "", dias = 7;
+  try { senha = localStorage.getItem("nna-numeros") || ""; } catch {}
+  const pc = (a, b) => b ? `${Math.round(a / b * 100)}%` : "–";
+
+  async function carregar() {
+    $("#erro").hidden = true;
+    const r = await fetch(`/api/numeros?dias=${dias}`, { headers: { "x-admin-token": senha }, cache: "no-store" }).catch(() => null);
+    const d = r && await r.json().catch(() => ({}));
+    if (!r || !r.ok) {
+      $("#erro").textContent = r && r.status === 401 ? "Senha errada." : (d && d.erro) || "Não foi possível ler os números agora.";
+      $("#erro").hidden = false; $("#painel").hidden = true;
+      if (r && r.status === 401) { try { localStorage.removeItem("nna-numeros"); } catch {} $("#entrar").hidden = false; }
+      return;
+    }
+    try { localStorage.setItem("nna-numeros", senha); } catch {}
+    $("#entrar").hidden = true; $("#painel").hidden = false;
+    const t = d.totais, topo = Math.max(1, t.visita);
+    $("#funil").innerHTML = d.eventos.map((e, i) => {
+      const n = t[e.id], ant = i ? t[d.eventos[i - 1].id] : 0;
+      const rel = i ? (n <= ant ? `${pc(n, ant)} do passo anterior · ` : "") + `${pc(n, t.visita)} das visitas` : (d.desde ? `de ${d.desde.split("-").reverse().join("/")} a ${d.ate.split("-").reverse().join("/")}` : `até ${d.ate.split("-").reverse().join("/")}`);
+      return `<li><div class="linha"><span>${e.nome}</span><span class="n">${n}</span></div><div class="pc">${rel}</div><div class="barra"><span style="width:${Math.min(100, n / topo * 100)}%"></span></div></li>`;
+    }).join("");
+    // leitura rápida, com a regra combinada
+    const msgs = [];
+    if (!t.visita) msgs.push("Ainda não há visitas contadas neste período.");
+    else {
+      if (!t.teste) msgs.push("<strong>Ninguém abriu o teste grátis.</strong> A página não está convencendo ou o caminho até o teste está difícil no celular.");
+      else if (!t.foto) msgs.push("<strong>Abriram o teste, mas ninguém colocou a própria foto.</strong> Vale olhar se trocar a foto está fácil no celular.");
+      if (t.foto && !t.pagamento) msgs.push("<strong>Testaram e não foram para o pagamento.</strong> O problema tende a estar no preço ou na oferta.");
+      if (t.pedido && !t.pagamento) msgs.push("Abriram a revisão do pedido e pararam ali: vale conferir essa tela.");
+      if (t.pagamento && !t.pago) msgs.push("Foram para o pagamento e ninguém pagou: vale conferir o checkout.");
+      if (t.pago) msgs.push(`<strong>${t.pago} ${t.pago === 1 ? "venda" : "vendas"}</strong> no período.`);
+      if (!msgs.length) msgs.push("O percurso está andando. Compare com o período anterior.");
+    }
+    $("#leitura").innerHTML = msgs.map(m => `<p>${m}</p>`).join("");
+    const cols = d.eventos.map(e => e.id);
+    $("#dias").innerHTML = `<thead><tr><th>Dia</th>${cols.map(c => `<th>${CURTOS[c]}</th>`).join("")}</tr></thead><tbody>${
+      d.porDia.length ? d.porDia.map(l => `<tr><td>${l.dia.slice(8)}/${l.dia.slice(5, 7)}</td>${cols.map(c => `<td>${l[c]}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${cols.length + 1}">Nada ainda.</td></tr>`}</tbody>`;
+  }
+
+  $("#entrar").addEventListener("submit", e => { e.preventDefault(); senha = $("#senha").value.trim(); carregar(); });
+  document.querySelectorAll("[data-dias]").forEach(b => b.addEventListener("click", () => {
+    dias = +b.dataset.dias;
+    document.querySelectorAll("[data-dias]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    carregar();
+  }));
+  if (senha) carregar();
+</script>
+</body>
+</html>

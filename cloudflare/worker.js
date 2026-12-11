@@ -6,15 +6,22 @@
    Variáveis e segredos: painel da Cloudflare → Workers → postagi → Settings → Variables and Secrets.
    Com nodejs_compat, eles aparecem em process.env, como na Vercel. */
 import campanha from "../api/campanha.js";
+import evento from "../api/evento.js";
 import infinitepay from "../api/infinitepay.js";
 import ipg from "../api/ipg.js";
 import ipgRetorno from "../api/ipg-retorno.js";
 import liberar from "../api/liberar.js";
+import numeros from "../api/numeros.js";
 import pagamento from "../api/pagamento.js";
 import pedido from "../api/pedido.js";
 import retorno from "../api/retorno.js";
+import { usarContador } from "../api/_contador.js";
+import { contadorDO } from "./contador.js";
 
-export const ROTAS = { campanha, infinitepay, ipg, "ipg-retorno": ipgRetorno, liberar, pagamento, pedido, retorno };
+/* Durable Object dos números do site (wrangler.jsonc → CONTADOR) */
+export { Contador } from "./contador.js";
+
+export const ROTAS = { campanha, evento, infinitepay, ipg, "ipg-retorno": ipgRetorno, liberar, numeros, pagamento, pedido, retorno };
 const LIMITE = 64 * 1024;
 
 /* Request (Fetch) → objeto parecido com o IncomingMessage do Node; o corpo já lido vai em req.body. */
@@ -64,6 +71,8 @@ export default {
     // Só /api/* passa por aqui (run_worker_first); páginas e imagens saem direto, sem gastar a cota.
     // www → domínio principal: regra de redirecionamento no painel (Rules → Redirect Rules).
     const url = new URL(request.url);
+    // números do site: sem o Durable Object (testes), a contagem fica na memória
+    usarContador(env && env.CONTADOR ? contadorDO(env.CONTADOR) : null);
     if (url.pathname.startsWith("/api/")) return rodarFuncao(url.pathname.slice(5).replace(/\/$/, ""), request);
     return env.ASSETS.fetch(request);
   },

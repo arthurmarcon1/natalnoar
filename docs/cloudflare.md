@@ -80,3 +80,12 @@ A InfinitePay não tem ambiente de testes. A prévia cobra R$ 1,00 de verdade em
 - `wrangler.jsonc`: nome, `public/` como arquivos, `nodejs_compat` (para `process.env` e `node:crypto`), ambiente `previa`.
 - `private/` entra no pacote do Worker e nunca é servido como arquivo.
 - Teste local no motor da Cloudflare: `npx wrangler dev --var ACESSO_SECRET:...` (veja `tests/cloudflare.test.mjs` e `tests/navegador/compra.mjs` com `RESEND_API_BASE` apontando para `tests/infinitepay-falso.mjs`).
+
+## Números do site (visitas, teste grátis, pagamento)
+
+- **Onde ver:** https://postagi.com.br/numeros. A senha é o `ADMIN_TOKEN` (o mesmo do `/api/liberar`). O celular onde a página foi aberta deixa de contar como visita.
+- **O que conta**, uma vez por visita e sem dado pessoal: visitou o site → abriu o teste grátis → colocou a própria foto → baixou ou compartilhou as telas → abriu a revisão do pedido → foi para o pagamento (link da InfinitePay criado) → pagou (aviso conferido; avisos repetidos do mesmo pedido não somam). Pedidos com preço de teste não contam.
+- **Como ler:** ninguém abriu o teste = a página não convence ou o caminho é difícil no celular. Testaram e não foram pagar = preço ou oferta. Foram pagar e não pagaram = checkout.
+- **Onde fica:** Durable Object `Contador` com SQLite (plano gratuito), declarado no `wrangler.jsonc` (`CONTADOR` + migração `v1-contador`). Código: `api/_contador.js`, `api/evento.js`, `api/numeros.js`, `cloudflare/contador.js`, `public/numeros.html`. Teste: `tests/numeros.test.mjs`.
+- **Primeira publicação:** a migração cria o Durable Object sozinha no `wrangler deploy`. Se o painel pedir, confirme. A contagem começa nesse momento; o que veio antes não existe.
+- **Visitas totais sem JavaScript (robôs inclusive):** `postagi.com.br` → **Analytics & Logs → Web Analytics** (grátis). Ele não separa o teste grátis, que é parte da mesma página (`#testar`).
