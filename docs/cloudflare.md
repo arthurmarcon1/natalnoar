@@ -89,3 +89,9 @@ A InfinitePay não tem ambiente de testes. A prévia cobra R$ 1,00 de verdade em
 - **Onde fica:** Durable Object `Contador` com SQLite (plano gratuito), declarado no `wrangler.jsonc` (`CONTADOR` + migração `v1-contador`). Código: `api/_contador.js`, `api/evento.js`, `api/numeros.js`, `cloudflare/contador.js`, `public/numeros.html`. Teste: `tests/numeros.test.mjs`.
 - **Primeira publicação:** a migração cria o Durable Object sozinha no `wrangler deploy`. Se o painel pedir, confirme. A contagem começa nesse momento; o que veio antes não existe.
 - **Visitas totais sem JavaScript (robôs inclusive):** `postagi.com.br` → **Analytics & Logs → Web Analytics** (grátis). Ele não separa o teste grátis, que é parte da mesma página (`#testar`).
+
+## E-mail de acesso: DNS do postagi.com.br (15/12/2026)
+
+- Resend: `resend._domainkey` (TXT, DKIM), `send` e `rsend` (CNAME). Não mexer.
+- DMARC: `_dmarc` TXT `v=DMARC1; p=none;` (adicionado em 15/12/2026). Motivo: um comprador com e-mail do iCloud não viu o acesso. O Resend marcou "Delivered", mas o e-mail não apareceu na entrada (Lixo/filtro). `p=none` não bloqueia nada.
+- Cliente que não recebeu: veja o endereço em Resend → Emails. Se estiver "Delivered", peça para olhar a pasta **Lixo** (iCloud) ou Spam. Para mandar o acesso pelo WhatsApp, gere o link com `/api/liberar` (campanha + plano comprado).
