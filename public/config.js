@@ -136,6 +136,9 @@ export const SITE = {
       viradaChamada: "Natal em versão expressa + 5 dias de Ano-Novo", viradaApoio: "",
       aviso: "A coleção Natal no Ar 2026 está encerrada. Quem comprou continua com acesso pela área da cliente." }
   ],
+  /* Pixel da Meta: o ID do Gerenciador de Eventos (só números). Vazio = nenhum pixel é carregado.
+     PENDENTE: criar o pixel e colar o ID aqui. Eventos e regras: js/pixel.js. */
+  metaPixel: "",
   /* Dias para pedir o dinheiro de volta (Termos e pedido). */
   diasReembolso: 7,
 

@@ -10,6 +10,7 @@ import { montarCarrossel, montarFormatos } from "./demo.js";
 import { CATALOGO, GRUPOS, COLECOES, carrosseisDoNivel, estiloOriginal, marcaExemplo, legendaPreenchida } from "../catalogo/index.js";
 import { miniatura, desenharExemplo, fotoDeArquivo, carregarFontes } from "./render.js";
 import { desenharEstudio, carregarPar } from "./estudio.js";
+import { iniciarPixel, px } from "./pixel.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -726,6 +727,9 @@ async function enviarPedido(form) {
       return falha(`${esc(d.erro || "Não foi possível iniciar o pagamento.")}${r.status >= 500 && w ? ` <a href="${esc(w)}" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a> para comprar agora.` : ""}`);
     }
     guardado.set("nna-pedido", JSON.stringify({ pedido: d.pedido, campanha: form.dataset.camp, plano: form.dataset.planoPedido }));
+    { const t = temaPorId(SITE, form.dataset.camp), pl = planoPorId(SITE, form.dataset.planoPedido);
+      // Pixel: foi para o pagamento (antes de sair do site; um instante para o envio sair)
+      if (px("InitiateCheckout", { value: (d.resumo && d.resumo.valor ? d.resumo.valor / 100 : pl.preco), currency: "BRL", content_ids: [t.id], content_name: `${t.nome} · ${pl.nome}`, content_type: "product", num_items: 1 })) await new Promise(ok => setTimeout(ok, 350)); }
     if (d.formulario) { // IPG do Sicredi: envia o formulário assinado pelo servidor para a página segura de pagamento
       const ipg = document.createElement("form"); ipg.method = "post"; ipg.action = d.formulario.acao; ipg.hidden = true;
       for (const [k, v] of Object.entries(d.formulario.campos)) { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; ipg.appendChild(i); }
@@ -743,7 +747,10 @@ function viewRetorno() {
 }
 function montarRetorno() {
   const q = new URLSearchParams((location.hash.split("?")[1]) || ""), guardadoP = (() => { try { return JSON.parse(guardado.get("nna-pedido", "null")); } catch { return null; } })();
-  const dados = { pedido: q.get("pedido") || (/\./.test(q.get("order_nsu") || "") ? q.get("order_nsu") : "") || (guardadoP && guardadoP.pedido) || "", transacao: q.get("transaction_nsu") || "", slug: q.get("slug") || "", comprovante: q.get("comprovante") || "" };
+  let dados = { pedido: q.get("pedido") || (/\./.test(q.get("order_nsu") || "") ? q.get("order_nsu") : "") || (guardadoP && guardadoP.pedido) || "", transacao: q.get("transaction_nsu") || "", slug: q.get("slug") || "", comprovante: q.get("comprovante") || "" };
+  // o endereço de volta leva o pedido (com o e-mail codificado): sai da barra antes do Pixel; os dados ficam na aba para recarregar
+  if (q.toString()) { guardado.set("nna-retorno", JSON.stringify({ ...dados, ipg: q.get("recusado") ? "recusado" : q.get("espera") ? "espera" : q.get("erro") ? "erro" : "" }), ses); history.replaceState(null, "", location.pathname + location.search + "#retorno"); }
+  else { try { const g = JSON.parse(guardado.get("nna-retorno", "null", ses)); if (g && g.pedido) { dados = { ...dados, ...g }; q.set(g.ipg || "x", g.ipg ? "1" : ""); } } catch {} }
   const ipgEstado = q.get("recusado") ? "recusado" : q.get("espera") ? "espera" : q.get("erro") ? "erro" : "";
   const titulo = $("[data-rt-titulo]"), corpo = $("[data-rt-corpo]"); let tentativas = 0, timer = 0, vivo = true;
   const ajuda = ajudaWhatsApp("Olá! Paguei o Natal no Ar e preciso de ajuda com o acesso.");
@@ -765,6 +772,9 @@ function montarRetorno() {
     document.body.dataset.retorno = d.status;
     if (d.status === "pago") {
       guardado.set("nna-pedido", null);
+      // Pixel: uma compra por pedido (eventID = número do pedido), mesmo recarregando a página
+      const r = d.resumo || {}, kc = "nna-px-compra:" + r.ordem;
+      if (r.ordem && !guardado.get(kc, "") && px("Purchase", { value: r.valor / 100, currency: "BRL", content_ids: [r.campanhaId], content_name: `${r.campanha} · ${r.plano}`, content_type: "product", num_items: 1 }, { eventID: r.ordem })) guardado.set(kc, "1");
       titulo.textContent = "Pagamento confirmado!";
       corpo.innerHTML = `${resumoHTML(d.resumo)}
         <a class="btn grande block" href="#acesso=${esc(d.token)}" data-abrir-campanha>Abrir minha campanha</a>
@@ -1144,6 +1154,7 @@ function render(rolar = true) {
       montarCapasCampanhas();
       desenharAmostras(r.id);
       montados.push(montarBarraPlanos());
+      const tv = temaPorId(SITE, r.id); if (tv) px("ViewContent", { content_ids: [tv.id], content_name: tv.nome, content_type: "product", value: Math.min(...SITE.planos.map(p => p.preco)), currency: "BRL" });
     }
     if (r.tela === "editar" && $("#estudio")) {
       const box = $("#estudio");
@@ -1153,7 +1164,7 @@ function render(rolar = true) {
       guardado.set(TESTE_K + box.dataset.camp, box.dataset.carr, ses);
       montados.push(montarEstudio(box, { campanha: box.dataset.camp, carrossel: box.dataset.carr, modo: "teste", nivel: 3, toast, inicio: r.produto ? "produto" : "",
         item: tEd && tEd.publico === "servico" ? "serviço" : "produto", planos: aVenda(box.dataset.camp) ? `#campanha/${box.dataset.camp}` : "",
-        aoFoto: () => contar("foto"),
+        aoFoto: () => { contar("foto"); if (!guardado.get("nna-px-lead:" + box.dataset.camp, "", ses) && px("Lead", { content_ids: [box.dataset.camp], content_name: (tEd || COLECOES[box.dataset.camp] || {}).nome || box.dataset.camp, content_category: "teste-gratis" })) guardado.set("nna-px-lead:" + box.dataset.camp, "1", ses); },
         aoMarco: tipo => (tipo === "baixar" && contar("baixou")) || setTimeout(() => { if (rota().tela === "editar") abrirConvite(temaPorId(SITE, box.dataset.camp), tipo); }, tipo === "foto" ? 1400 : 900),
         aoTrocar: id => { guardado.set(TESTE_K + box.dataset.camp, id, ses); const h = `#editar/${box.dataset.camp}/${id}`; if (location.hash !== h) { history.replaceState(null, "", h); telaAtual = "editar" + box.dataset.camp + id; } } }));
     }
@@ -1242,6 +1253,9 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.b
 if (document.fonts) document.fonts.ready.then(() => document.documentElement.classList.add("fontes-ok"));
 contar("visita");
 render();
+/* Pixel da Meta: depois do 1º desenho (o endereço já está limpo: sem #acesso= nem o pedido da volta do pagamento) */
+iniciarPixel(SITE.metaPixel);
+{ const r0 = rota(); if (r0.tela === "campanha") { const tv = temaPorId(SITE, r0.id); if (tv) px("ViewContent", { content_ids: [tv.id], content_name: tv.nome, content_type: "product", value: Math.min(...SITE.planos.map(p => p.preco)), currency: "BRL" }); } }
 /* revisão do pedido: continuar para o pagamento */
 document.addEventListener("submit", e => { const f = e.target.closest("[data-pagar]"); if (!f) return; e.preventDefault(); enviarPedido(f); });
 /* área: escolher outro roteiro de Reel; marcar um dia do calendário como feito */
