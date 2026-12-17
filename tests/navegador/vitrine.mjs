@@ -85,7 +85,7 @@ ok(await page.locator(".fl[open] .car-item canvas").count() === 4, "tocar na cap
 ok(/Carrossel \d+ de 11 do kit/.test(await page.locator("[data-fl-kit]").innerText()), "folheador: 1 dos 11 carrosséis do kit");
 ok((await page.locator(".fl .fl-acoes .btn").allInnerTexts()).map(t => t.trim()).join("|") === "Testar com minha foto|Ver os 3 planos desta campanha", "folheador: duas ações claras, Testar com minha foto e Ver os 3 planos desta campanha");
 const pls = await page.locator(".fl .fl-planos li").allInnerTexts();
-ok(/O preço é do kit inteiro/.test(await page.locator(".fl .fl-planos").innerText()) && pls.length === 3 && /Natal Pronto[\s\S]*R\$ 89,90[\s\S]*5 carrosséis · 5 roteiros/.test(pls[0]) && /R\$ 139,90[\s\S]*8 carrosséis/.test(pls[1]) && /R\$ 189,90[\s\S]*11 carrosséis[\s\S]*15 dias de Natal \+ 5 dias de Ano-Novo/.test(pls[2]), "folheador: as quantidades junto de cada plano");
+ok(/O preço é do kit inteiro/.test(await page.locator(".fl .fl-planos").innerText()) && pls.length === 3 && /Natal Pronto[\s\S]*R\$ 89,90[\s\S]*5 carrosséis · 5 roteiros/.test(pls[0]) && /R\$ 139,90[\s\S]*8 carrosséis/.test(pls[1]) && /R\$ 189,90[\s\S]*11 carrosséis[\s\S]*versão expressa de 3 dias[\s\S]*15 \+ 5 dias/.test(pls[2]), "folheador: as quantidades junto de cada plano");
 await arrastar(ctx, page, ".fl .carrossel", 330, 60); await w(page, 900);
 ok(/^2 \/ 4$/.test(await page.locator(".fl .car-cont").innerText()), "deslizar o dedo folheia para a tela 2");
 await page.screenshot({ path: `${out}/03-folheador.png` });
@@ -168,7 +168,7 @@ await page.locator("#kits").scrollIntoViewIfNeeded(); await w(page, 1500);
 const v = await page.locator("#kits [data-col]").evaluateAll(xs => xs.map(x => ({ t: x.textContent.trim(), fs: parseFloat(getComputedStyle(x).fontSize), r: x.getBoundingClientRect() })));
 ok(v.slice(0, 9).map(x => x.t).join() === "5,8,11,5,8,11,5,5,8", "planos: quantidades reais lado a lado (carrosséis, Reels, Stories)");
 ok(v.every(x => x.fs >= 15) && v.every(x => x.r.right <= 390 && x.r.left >= 0), `planos: 3 colunas legíveis no celular, sem letra pequena (menor ${Math.min(...v.map(x => x.fs))} px)`);
-ok(/15 dias de Natal \+ 5 dias de Ano-Novo/.test(await page.locator("#kits .cmp-virada").innerText()) && /R\$ 189,90/.test(await page.locator("#kits .cmp-virada").innerText()), "Natal + Virada em destaque: R$ 189,90 e “15 dias de Natal + 5 dias de Ano-Novo”");
+ok(/versão expressa \+ 5 dias de Ano-Novo|5 dias de Ano-Novo prontos/.test(await page.locator("#kits .cmp-virada").innerText()) && /R\$ 189,90/.test(await page.locator("#kits .cmp-virada").innerText()), "Natal + Virada em destaque: R$ 189,90 e a chamada da fase (Natal em versão expressa + 5 dias de Ano-Novo)");
 ok(await page.locator("#kits .cmp-virada img").evaluateAll(is => is.length === 2 && is.every(i => i.naturalWidth > 0)), "Natal + Virada: uma capa de Natal e uma de Réveillon");
 ok(/kit Presentes por orçamento/.test(await page.locator("#kits .cmp-kit").innerText()), "cada preço diz que é do kit da coleção escolhida");
 await page.locator('#kits [data-plano="natal-completo"]').click(); await w(page, 300);
@@ -189,7 +189,7 @@ await page.locator('#kits [data-plano="natal-completo"]').click(); await w(page,
   ok(g.divisorias, "planos: duas divisórias verticais finas entre as três colunas");
   ok(g.rotLargura && g.linhas && g.perto, "planos: títulos de categoria na largura da tabela, linha suave entre categorias, cada título junto das suas quantidades");
   ok(g.faixa && g.fundo !== "rgba(0, 0, 0, 0)" && g.on, "planos: fundo suave na coluna escolhida, do preço até o fim da tabela");
-  ok(/^Natal\s*Completo\s*R\$ 139,90\|8\|8\|5\|15 dias/.test(g.calendario), `planos: a coluna de R$ 139,90 segue até 8 carrosséis, 8 roteiros, 5 Stories e 15 dias (${g.calendario})`);
+  ok(/^Natal\s*Completo\s*R\$ 139,90\|8\|8\|5\|Expressa de 3 dias\s*\+ completo de 15 dias/.test(g.calendario), `planos: a coluna de R$ 139,90 segue até 8 carrosséis, 8 roteiros, 5 Stories e a expressa + 15 dias (${g.calendario})`);
   ok(g.tag, "planos: o selo “Com Ano-Novo” só no Natal + Virada");
   await page.locator('#kits [data-plano="natal-virada"]').click(); await w(page, 200);
   ok(await page.locator("#kits .cmp-grade").evaluate(gr => { const f = gr.querySelector(".cmp-faixa").getBoundingClientRect(), c = gr.querySelector(".cmp-cab.k3").getBoundingClientRect(); return Math.abs(f.left - c.left) < 2; }), "planos: o destaque acompanha a escolha da cliente");

@@ -172,7 +172,7 @@ const arqRev = await exportar("Réveillon"); writeFileSync(`${out}/reveillon-01.
 await page.goto(URL + "#campanha/presentes-por-orcamento"); await w(500); await page.locator("#planos").scrollIntoViewIfNeeded(); await w(2500);
 const cols = await page.locator("#planos [data-col]").evaluateAll(xs => xs.map(x => x.textContent.trim()));
 ok(cols.slice(0, 9).join() === "5,8,11,5,8,11,5,5,8", `planos: quantidades reais nas 3 colunas (${cols.slice(0, 9).join()})`);
-ok(await page.locator("#planos .cmp-virada img").evaluateAll(is => is.length === 2 && is.every(i => i.naturalWidth > 0)) && /15 dias de Natal \+ 5 dias de Ano-Novo/.test(await page.locator("#planos .cmp-virada").innerText()), "Natal + Virada: capa de Natal, capa de Réveillon e “15 dias de Natal + 5 dias de Ano-Novo”");
+ok(await page.locator("#planos .cmp-virada img").evaluateAll(is => is.length === 2 && is.every(i => i.naturalWidth > 0)) && /versão expressa \+ 5 dias de Ano-Novo|5 dias de Ano-Novo prontos/.test(await page.locator("#planos .cmp-virada").innerText()), "Natal + Virada: capa de Natal, capa de Réveillon e a chamada da fase com 5 dias de Ano-Novo");
 
 /* ===== área paga: Natal Completo, sem marca-d'água ===== */
 if (process.env.ADMIN_TOKEN) {

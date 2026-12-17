@@ -50,7 +50,7 @@ for (const [seg, camp, oque] of [["loja", "presentes-por-orcamento", "produto"],
   ok(["R$ 89,90", "R$ 139,90", "R$ 189,90"].every(v => cmp.includes(v)) && (await p.locator("#planos [data-cmp]").getAttribute("data-cmp")) === camp, "os três preços do kit desta coleção");
   const q = await p.locator("#planos [data-col]").evaluateAll(xs => xs.slice(0, 9).map(x => x.textContent.trim()).join());
   ok(q === "5,8,11,5,8,11,5,5,8", "as entregas de cada kit (carrosséis, roteiros, Stories)");
-  ok(await p.locator("#planos .cmp-virada img").evaluateAll(is => is.length === 2 && is.every(i => i.naturalWidth > 0)) && /R\$ 189,90/.test(await p.locator("#planos .cmp-virada").innerText()) && /15 dias de Natal \+ 5 dias de Ano-Novo/.test(await p.locator("#planos .cmp-virada").innerText()), "Natal + Virada (R$ 189,90): duas capas reais e “15 dias de Natal + 5 dias de Ano-Novo”");
+  ok(await p.locator("#planos .cmp-virada img").evaluateAll(is => is.length === 2 && is.every(i => i.naturalWidth > 0)) && /R\$ 189,90/.test(await p.locator("#planos .cmp-virada").innerText()) && /versão expressa \+ 5 dias de Ano-Novo|5 dias de Ano-Novo prontos/.test(await p.locator("#planos .cmp-virada").innerText()), "Natal + Virada (R$ 189,90): duas capas reais e a chamada da fase com 5 dias de Ano-Novo");
   await p.screenshot({ path: `${out}/${seg}-2-planos.png` });
   ok(await p.locator("#planos .pl-teste").isVisible(), "nos planos: “Voltar ao meu teste”");
   await p.locator("#planos .pl-teste").click(); await w(2400);
