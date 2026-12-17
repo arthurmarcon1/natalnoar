@@ -62,6 +62,7 @@ test("planos: três compras únicas com preço final, totais e o que acrescentam
   assert.equal(SITE.precoCampanha, Math.min(...SITE.planos.map(p => p.preco)), "\"a partir de\" usa o menor preço");
   assert.deepEqual(L.entregasDoPlano(b).slice(0, 2), ["8 carrosséis editáveis com legendas", "8 roteiros de Reels"]);
   assert.ok(L.entregasDoPlano(a).includes("Peças sem marca-d'água") && L.entregasDoPlano(c).includes("Peças sem marca-d'água"));
+  assert.equal(L.entregasDoPlano(a)[4], "Versão expressa de 3 dias", "a versão expressa vem antes do calendário completo");
 });
 
 test("compra: nome e preço exatos do plano na revisão e no checkout, nunca \"em breve\"", () => {
@@ -390,4 +391,20 @@ test("CNPJ da nota fiscal: confere os dígitos; formata; prazo do acesso em text
   assert.equal(L.prazoAcesso(SITE.acessoDias), "1 ano");
   assert.match(SITE.empresa.cnpj, /^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/);
   assert.equal(L.cnpjValido(SITE.empresa.cnpj), true, "o CNPJ do rodapé é válido");
+});
+
+test("oferta conforme a data (horário de Brasília): Natal até 24/12, Réveillon até 31/12, depois encerrada", () => {
+  const f = iso => L.faseDaOferta(SITE, new Date(iso)).id;
+  assert.equal(f("2026-12-17T12:00:00-03:00"), "natal");
+  assert.equal(f("2026-12-24T23:59:00-03:00"), "natal");
+  assert.equal(f("2026-12-25T00:01:00-03:00"), "reveillon");
+  assert.equal(f("2026-12-25T02:30:00Z"), "natal", "23h30 do dia 24 em Brasília ainda é Natal");
+  assert.equal(f("2026-12-31T23:00:00-03:00"), "reveillon");
+  assert.equal(f("2027-01-01T00:10:00-03:00"), "encerrada");
+  assert.ok(L.faseDaOferta(SITE, new Date("2027-01-02")).aviso, "aviso de coleção encerrada");
+  const nat = L.faseDaOferta(SITE, new Date("2026-12-20T12:00:00-03:00")), rev = L.faseDaOferta(SITE, new Date("2026-12-27T12:00:00-03:00"));
+  assert.match(nat.viradaChamada, /^Natal em versão expressa \+ 5 dias de Ano-Novo$/);
+  assert.doesNotMatch(rev.viradaChamada, /Natal/, "depois de 24/12 o Natal sai da chamada");
+  for (const x of SITE.oferta) assert.doesNotMatch(JSON.stringify(x), /restam|últimas vagas|só hoje|acaba em/i, "sem escassez inventada");
+  assert.deepEqual(SITE.planos.map(p => p.preco), [89.90, 139.90, 189.90], "preços não mudam");
 });

@@ -18,13 +18,27 @@ export const planoPadrao = site => site.planos[0];
    + mensagens + calendários + tutorial. */
 export const pecasDoPlano = p => p.carrosseis * 4 + p.roteiros + p.stories * 3 + p.mensagens + (p.nivel >= 3 ? 2 : 1) + 1;
 /* O que a cliente recebe, em itens curtos (resumo do pedido e cartões). */
-export function entregasDoPlano(p) {
+/* ---------- oferta conforme a data (SITE.oferta, horário de Brasília) ---------- */
+const DIA_BR = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
+export function faseDaOferta(site, agora = new Date()) {
+  const dia = DIA_BR.format(agora), fs = site.oferta || [];
+  return fs.find(f => (!f.de || dia >= f.de) && (!f.ate || dia <= f.ate)) || fs[fs.length - 1] || null;
+}
+/* o calendário de um plano com a versão expressa em primeiro lugar: { expressa, completo, texto } */
+export function calendarioDoPlano(p, fase) {
+  const dias = p.nivel >= 3 ? "15 dias de Natal + 5 de Ano-Novo" : p.calendario;
+  const expressa = (fase && fase.expressa) || "Versão expressa de 3 dias";
+  const completo = ((fase && fase.completo) || "Calendário completo de {dias} incluído").replace("{dias}", dias);
+  return { expressa, completo, texto: `${expressa} · ${completo.charAt(0).toLowerCase()}${completo.slice(1)}` };
+}
+export function entregasDoPlano(p, fase = null) {
+  const cal = calendarioDoPlano(p, fase);
   return [
     `${p.carrosseis} carrosséis editáveis com legendas`,
     `${p.roteiros} roteiros de Reels`,
     `${p.stories} sequências de Stories`,
     `${p.mensagens} mensagens de WhatsApp`,
-    p.nivel >= 3 ? "Calendário de 15 dias + 5 dias de Réveillon" : `Calendário de ${p.calendario}`,
+    cal.expressa, cal.completo,
     "Tutorial de edição",
     "Peças sem marca-d'água"
   ];

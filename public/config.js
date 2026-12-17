@@ -114,6 +114,28 @@ export const SITE = {
   /* Quanto tempo o acesso ao kit dura depois da compra. É o prazo que o servidor grava no link de acesso
      (acesso.expira, private/pagamento.js) e o que aparece no pedido e nos Termos. */
   acessoDias: 365,
+  /* Oferta conforme a data (fuso America/Sao_Paulo; "ate" vale o dia inteiro). Sem contador nem escassez inventada:
+     só muda o que fica em destaque. Preços e o que cada plano entrega não mudam.
+     expressa:      o calendário em destaque em todos os planos (todos já incluem a versão expressa de 3 dias).
+     completo:      o calendário completo, que continua incluído; {dias} = "10 dias", "15 dias"... do plano.
+     viradaChamada / viradaApoio: a chamada e o texto do cartão do Natal + Virada.
+     aviso:         faixa no topo das páginas da coleção (vazio = sem faixa). */
+  oferta: [
+    { id: "natal", ate: "2026-12-24",
+      expressa: "Versão expressa de 3 dias", completo: "Calendário completo de {dias} incluído",
+      viradaChamada: "Natal em versão expressa + 5 dias de Ano-Novo",
+      viradaApoio: "Dá para começar hoje: o Natal em 3 dias de posts, e o Réveillon já fica pronto para a virada.",
+      aviso: "" },
+    { id: "reveillon", de: "2026-12-25", ate: "2026-12-31",
+      expressa: "Versão expressa de 3 dias", completo: "Calendário completo de {dias} incluído",
+      viradaChamada: "5 dias de Ano-Novo prontos para a virada",
+      viradaApoio: "Dá para começar hoje: carrosséis, roteiros de Reels e Stories de Réveillon, com um calendário de 5 dias até 31/12.",
+      aviso: "" },
+    { id: "encerrada", de: "2027-01-01",
+      expressa: "Versão expressa de 3 dias", completo: "Calendário completo de {dias} incluído",
+      viradaChamada: "Natal em versão expressa + 5 dias de Ano-Novo", viradaApoio: "",
+      aviso: "A coleção Natal no Ar 2026 está encerrada. Quem comprou continua com acesso pela área da cliente." }
+  ],
   /* Dias para pedir o dinheiro de volta (Termos e pedido). */
   diasReembolso: 7,
 

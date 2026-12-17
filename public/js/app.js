@@ -3,7 +3,7 @@ import { DEMOS } from "../amostra/index.js";
 import {
   fmtBRL, temasDoPublico, publicoPorId, temaPorId, estadoCompra, linkContato,
   planoPorId, planoPadrao, pecasDoPlano, entregasDoPlano, calendariosDoConteudo,
-  cnpjValido, cnpjFormatado, prazoAcesso
+  cnpjValido, cnpjFormatado, prazoAcesso, faseDaOferta, calendarioDoPlano
 } from "./logic.js";
 import { montarEstudio } from "./estudio-editor.js";
 import { montarCarrossel, montarFormatos } from "./demo.js";
@@ -69,11 +69,14 @@ function capaCat(campId, carrId, largura) {
   return x ? miniatura(telaCat(campId, x), { marca: marcaExemplo(campId, x) }, largura).catch(() => "") : Promise.resolve("");
 }
 const topoNivel = Math.max(...SITE.planos.map(p => p.nivel));
+/* o que fica em destaque nesta data (SITE.oferta): a versão expressa do calendário vem primeiro */
+const fase = () => faseDaOferta(SITE);
+const calPlano = p => calendarioDoPlano(p, fase());
 const LINHAS_PLANO = [
   ["Carrosséis editáveis", p => String(p.carrosseis)],
   ["Roteiros de Reels", p => String(p.roteiros)],
   ["Sequências de Stories", p => String(p.stories)],
-  ["Calendário", p => p.nivel >= topoNivel ? "15 dias + 5 de Ano-Novo" : p.calendario],
+  ["Calendário", p => ({ v: "Expressa de 3 dias", sub: `+ ${p.nivel >= topoNivel ? "15 dias de Natal + 5 de Ano-Novo" : `completo de ${p.calendario}`}` })],
   ["Campanha de Réveillon", p => p.nivel >= topoNivel ? "Incluída" : "—"]
 ];
 /* como o acesso chega, conforme o pagamento configurado (SITE.pagamento) */
@@ -97,15 +100,15 @@ function tabelaPlanos(tema, { home = false } = {}) {
       <span class="cmp-faixa" aria-hidden="true" style="--c:${SITE.planos.indexOf(sel) + 1}"></span>
       ${SITE.planos.map(p => `<button type="button" class="${cls(p, "cmp-cab")}" role="radio" aria-checked="${p.id === sel.id}" tabindex="${p.id === sel.id ? 0 : -1}" data-plano="${p.id}">
         ${p.nivel === topoNivel ? `<span class="cmp-tag">Com Ano-Novo</span>` : ""}<b class="cmp-nome"><span>${esc(p.nome)}</span></b><span class="cmp-preco num">${fmtBRL(p.preco)}</span><span class="cmp-radio" aria-hidden="true"></span></button>`).join("")}
-      ${LINHAS_PLANO.map(([rot, f]) => `<p class="cmp-rot">${rot}</p>${SITE.planos.map(p => { const v = f(p);
-        return `<p class="${cls(p, "cmp-v")}${vazio(v) ? " nao" : v.length > 6 ? " longo" : ""}" data-col="${p.id}">${vazio(v) ? `<span aria-hidden="true">—</span><span class="sr">${esc(p.nome)}: não inclui</span>` : esc(v)}</p>`; }).join("")}`).join("")}
+      ${LINHAS_PLANO.map(([rot, f]) => `<p class="cmp-rot">${rot}</p>${SITE.planos.map(p => { const x = f(p), v = typeof x === "object" ? x.v : x;
+        return `<p class="${cls(p, "cmp-v")}${vazio(v) ? " nao" : v.length > 6 ? " longo" : ""}" data-col="${p.id}">${vazio(v) ? `<span aria-hidden="true">—</span><span class="sr">${esc(p.nome)}: não inclui</span>` : esc(v)}${typeof x === "object" && x.sub ? `<small class="cmp-sub">${esc(x.sub)}</small>` : ""}</p>`; }).join("")}`).join("")}
     </div>
     <p class="cmp-todos">${esc(SITE.incluemTodos)}</p>
     <article class="cmp-virada">
       <div class="plh-capas"><figure><img data-capa-carr="${tema.id}:${natal}" alt="Capa de Natal do kit: ${esc((c.carrosseis.find(x => x.id === natal) || {}).nome)}"><figcaption>Natal</figcaption></figure>${rev ? `<figure><img data-capa-carr="${tema.id}:${rev}" alt="Capa de Réveillon do kit: ${esc(c.carrosseis.find(x => x.id === rev).nome)}"><figcaption>Réveillon</figcaption></figure>` : ""}</div>
       <div class="cmp-virada-txt"><p class="cmp-tag">${esc(virada.nome)} · <span class="num">${fmtBRL(virada.preco)}</span></p>
-        <p class="cmp-frase">${esc(virada.calendarioTexto)}</p>
-        <p class="hint">Seu conteúdo já está pronto até a virada: ${virada.carrosseis} carrosséis, ${virada.roteiros} roteiros de Reels e ${virada.stories} sequências de Stories.</p>
+        <p class="cmp-frase">${esc(fase().viradaChamada || virada.calendarioTexto)}</p>
+        <p class="hint">${fase().viradaApoio ? `${esc(fase().viradaApoio)} ` : ""}No total: ${virada.carrosseis} carrosséis, ${virada.roteiros} roteiros de Reels e ${virada.stories} sequências de Stories.</p>
         <button type="button" class="link" data-escolher-plano="${virada.id}" ${sel.id === virada.id ? "hidden" : ""}>Escolher o ${esc(virada.nome)}</button></div>
     </article>
     <div class="cmp-acao">${resumoPlano(tema, sel)}<div id="pl-botao">${botaoPlano(tema, sel, home)}</div><p class="cmp-acesso" data-como-recebe>${esc(comoRecebe().curto)}</p></div>
@@ -115,7 +118,8 @@ function botaoPlano(tema, p, home) {
   return home ? `<a class="btn grande block" href="#campanha/${tema.id}" data-voltar-planos data-plano-ir="${p.id}"><span>Quero o ${esc(p.nome)}</span></a>` : botaoComprar(tema, p, "block");
 }
 function resumoPlano(tema, p) {
-  return `<p class="pl-escolhido" id="pl-escolhido" aria-live="polite"><span>Kit ${esc(tema.nome)} ·</span> <b>${esc(p.nome)}</b> <span class="num">${fmtBRL(p.preco)}</span></p>`;
+  const cal = calPlano(p);
+  return `<p class="pl-escolhido" id="pl-escolhido" aria-live="polite"><span>Kit ${esc(tema.nome)} ·</span> <b>${esc(p.nome)}</b> <span class="num">${fmtBRL(p.preco)}</span><span class="pl-cal"><b>${esc(cal.expressa)}</b> para começar já. ${esc(cal.completo)}.</span></p>`;
 }
 const TESTE_K = "nna-teste:";
 function secaoPlanos(tema) {
@@ -377,7 +381,7 @@ function planosCurtos(tema) {
   const pl = [...SITE.planos].sort((a, b) => a.nivel - b.nivel);
   return `<div class="fl-planos"><p class="fl-planos-t">O preço é do kit inteiro</p>
     <ul>${pl.map(p => `<li class="${p.nivel === topoNivel ? "v" : ""}"><p class="fl-pl-cab"><b>${esc(p.nome)}</b><span class="num">${fmtBRL(p.preco)}</span></p>
-      <p class="fl-pl-itens">${p.carrosseis} carrosséis · ${p.roteiros} roteiros de Reels · ${p.stories} sequências de Stories · ${esc(p.nivel === topoNivel ? (p.calendarioTexto || p.calendario) : `calendário de ${p.calendario}`)}</p></li>`).join("")}</ul></div>`;
+      <p class="fl-pl-itens">${p.carrosseis} carrosséis · ${p.roteiros} roteiros de Reels · ${p.stories} sequências de Stories · ${esc(calPlano(p).expressa.toLowerCase())} (e o completo de ${esc(p.nivel === topoNivel ? "15 + 5 dias" : p.calendario)})</p></li>`).join("")}</ul></div>`;
 }
 function abrirFolheador(campId, carrId) {
   const c = CATALOGO[campId]; if (!c) return;
@@ -647,7 +651,7 @@ function viewPedido(id, planoId) {
     <div class="recibo" data-pedido="${tema.id}/${plano.id}">
       <div class="rc-linha"><span><small>Kit da coleção</small><b>${esc(tema.nome)}</b><small>${tema.publico === "loja" ? "Para lojistas" : "Para prestadoras de serviço"}</small></span></div>
       <div class="rc-linha rc-plano"><span><small>Plano</small><b>${esc(plano.nome)}</b></span><b class="num">${fmtBRL(plano.preco)}</b></div>
-      <ul class="rc-itens">${[...entregasDoPlano(plano), ...extras, ...virada].map(a => `<li>${esc(a)}</li>`).join("")}</ul>
+      <ul class="rc-itens">${[...entregasDoPlano(plano, fase()), ...extras, ...virada].map(a => `<li>${esc(a)}</li>`).join("")}</ul>
       <div class="rc-total"><span>Total</span><b class="num">${fmtBRL(plano.preco)}</b></div>
     </div>
     ${SITE.pagamento === "infinitepay" ? formPagamento(tema, plano) : `
@@ -1127,6 +1131,8 @@ function render(rolar = true) {
     /* páginas da coleção Natal no Ar mantêm a identidade natalina; o resto segue a POSTAGI */
     if (["campanha", "galeria", "editar", "demonstracao"].includes(r.tela)) { document.body.dataset.colecao = "natal"; app.insertAdjacentHTML("afterbegin", `<p class="trilha"><span>POSTAGI</span><span aria-hidden="true">/</span><span class="natal-nome"><span aria-hidden="true">✦</span> Natal no Ar</span></p>`); }
     else delete document.body.dataset.colecao;
+    const av = fase() && fase().aviso;
+    if (av && r.tela !== "area") app.insertAdjacentHTML("afterbegin", `<p class="aviso-colecao" role="note">${esc(av)}</p>`);
     vidaNosDetalhes();
     if (r.tela === "campanha" && $("#carrossel")) {
       const demo = DEMOS[r.id], cat = CATALOGO[r.id], pv = cat && (cat.carrosseis.find(x => x.id === cat.previa) || cat.carrosseis[0]); let fmts = null;
