@@ -379,3 +379,15 @@ test("cartões dos planos: quantidades e frases exatas, sem contagem de peças",
   const app = readFileSync(new URL("public/js/app.js", raiz), "utf8");
   assert.ok(!/peças prontas/.test(app), "sem \"N peças prontas\"");
 });
+
+test("CNPJ da nota fiscal: confere os dígitos; formata; prazo do acesso em texto", () => {
+  assert.equal(L.cnpjValido("65.805.395/0001-45"), true);
+  assert.equal(L.cnpjValido("65805395000145"), true);
+  assert.equal(L.cnpjValido("65.805.395/0001-46"), false);
+  assert.equal(L.cnpjValido("00000000000000"), false);
+  assert.equal(L.cnpjValido(""), false);
+  assert.equal(L.cnpjFormatado("65805395000145"), "65.805.395/0001-45");
+  assert.equal(L.prazoAcesso(SITE.acessoDias), "1 ano");
+  assert.match(SITE.empresa.cnpj, /^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}$/);
+  assert.equal(L.cnpjValido(SITE.empresa.cnpj), true, "o CNPJ do rodapé é válido");
+});

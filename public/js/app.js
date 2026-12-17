@@ -2,7 +2,8 @@ import { SITE } from "../config.js";
 import { DEMOS } from "../amostra/index.js";
 import {
   fmtBRL, temasDoPublico, publicoPorId, temaPorId, estadoCompra, linkContato,
-  planoPorId, planoPadrao, pecasDoPlano, entregasDoPlano, calendariosDoConteudo
+  planoPorId, planoPadrao, pecasDoPlano, entregasDoPlano, calendariosDoConteudo,
+  cnpjValido, cnpjFormatado, prazoAcesso
 } from "./logic.js";
 import { montarEstudio } from "./estudio-editor.js";
 import { montarCarrossel, montarFormatos } from "./demo.js";
@@ -31,6 +32,12 @@ function contar(e) {
   const corpo = JSON.stringify({ e });
   try { if (!(navigator.sendBeacon && navigator.sendBeacon("/api/evento", corpo))) fetch("/api/evento", { method: "POST", body: corpo, keepalive: true }).catch(() => {}); } catch {}
 }
+/* origem da visita (utm do anúncio): guardada na aba durante a visita e gravada junto do pedido */
+const UTM = ["utm_source", "utm_campaign", "utm_content"];
+(() => { try { const q = new URLSearchParams(location.search), o = {};
+  UTM.forEach(k => { const v = (q.get(k) || "").trim().slice(0, 100); if (v) o[k] = v; });
+  if (Object.keys(o).length) guardado.set("nna-origem", JSON.stringify(o), ses); } catch {} })();
+const origemDaVisita = () => { try { return JSON.parse(guardado.get("nna-origem", "{}", ses) || "{}"); } catch { return {}; } };
 const estado = {
   publico: publicoPorId(SITE, guardado.get("nna-publico", "loja")) ? guardado.get("nna-publico", "loja") : "loja",
   plano: planoPorId(SITE, ses && guardado.get("nna-plano", "", ses)) ? guardado.get("nna-plano", "", ses) : [...SITE.planos].sort((a, b) => b.nivel - a.nivel)[0].id,
@@ -305,8 +312,7 @@ function gestaoHTML(l) {
   return `<section class="wrap gestao-sec" id="gestao" aria-labelledby="gestao-t">
     <h2 id="gestao-t" class="gs-t">Gestão mensal de conteúdo</h2>
     <p>Se você quer acompanhamento ao longo do ano, conte um pouco sobre o seu negócio. A equipe POSTAGI conversa com você para preparar uma proposta.</p>
-    ${l ? `<a class="gs-link" href="${esc(l)}" target="_blank" rel="noopener" id="btn-gestao">Conversar sobre gestão mensal <span aria-hidden="true">↗</span></a>`
-        : `<p class="hint" id="btn-gestao">O canal de contato para a gestão mensal será publicado aqui.</p>`}
+    ${l ? `<a class="gs-link" href="${esc(l)}" target="_blank" rel="noopener" id="btn-gestao">Conversar sobre gestão mensal <span aria-hidden="true">↗</span></a>` : ""}
   </section>`;
 }
 /* "Quem está por trás da POSTAGI": chamada curta ("Conheça a Eduarda") que abre a apresentação completa.
@@ -652,6 +658,12 @@ function viewPedido(id, planoId) {
 
 /* ---------- pagamento (InfinitePay): e-mail do acesso → link de pagamento gerado no servidor ---------- */
 const ajudaWhatsApp = msg => linkContato(SITE.whatsappVendas, msg) || "";
+const acessoTexto = () => prazoAcesso(SITE.acessoDias || 365);
+/* o que a pessoa precisa saber antes de pagar, logo acima do botão */
+const garantiasHTML = () => `<ul class="pd-garantias">
+    <li><b>${SITE.diasReembolso || 7} dias para pedir o dinheiro de volta</b></li>
+    <li>Acesso por ${acessoTexto()}, a contar da compra</li>
+    <li>Pagamento na página segura da InfinitePay</li></ul>`;
 function formPagamento(tema, plano) {
   const ajuda = ajudaWhatsApp(`Olá! Tenho uma dúvida sobre a compra de ${tema.nome} (${plano.nome}).`);
   return `<form class="pg-form" hidden data-pagar data-camp="${tema.id}" data-plano-pedido="${plano.id}" novalidate>
@@ -659,8 +671,11 @@ function formPagamento(tema, plano) {
       <ol class="pd-passos"><li>Informe o e-mail que vai receber o acesso.</li><li>Pague com <b>Pix</b> ou cartão na página segura da InfinitePay.</li><li>Assim que o pagamento é confirmado, o botão <b>Abrir minha campanha</b> aparece na tela e o link de acesso chega no seu e-mail.</li></ol></div>
     <label class="campo"><span>E-mail que vai receber o acesso</span><input type="email" name="email" autocomplete="email" inputmode="email" required maxlength="120" placeholder="voce@email.com"></label>
     <label class="campo"><span>Confirme o e-mail</span><input type="email" name="confirmacao" autocomplete="off" inputmode="email" required maxlength="120" placeholder="digite de novo"></label>
+    <label class="campo campo-cnpj"><span>CNPJ para a nota fiscal <small>(opcional)</small></span><input type="text" name="cnpj" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="Só se você compra como empresa"></label>
     <p class="pg-erro" role="alert" hidden></p>
+    ${garantiasHTML()}
     <button class="btn grande block" type="submit"><span>Continuar para o pagamento · <span class="nw">${fmtBRL(plano.preco)}</span></span></button>
+    <p class="pg-termos">Ao continuar, você concorda com os <a href="#termos">Termos, trocas e privacidade</a>.</p>
     <p class="pg-metodos" data-pg-metodos>Você paga na página segura do provedor de pagamento e volta para cá.</p>
     <p class="aviso-pedido" role="note">Compra única, sem mensalidade. O e-mail chega mesmo se você fechar esta página depois de pagar.</p>
     ${ajuda ? `<p class="hint">Dúvidas? <a href="${esc(ajuda)}" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a>.</p>` : ""}
@@ -696,9 +711,11 @@ async function enviarPedido(form) {
   const falha = m => { erro.innerHTML = m; erro.hidden = false; btn.disabled = false; btn.classList.remove("carregando"); };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return falha("Confira o e-mail: é por ele que o acesso chega.");
   if (email.toLowerCase() !== confirmacao.toLowerCase()) return falha("Os dois e-mails não são iguais.");
+  const cnpj = String(f.get("cnpj") || "").trim();
+  if (cnpj && !cnpjValido(cnpj)) return falha("Confira o CNPJ: os números não conferem. Se não precisa de nota como empresa, deixe o campo vazio.");
   erro.hidden = true; btn.disabled = true; btn.classList.add("carregando");
   try {
-    const r = await fetch("/api/pedido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ campanha: form.dataset.camp, plano: form.dataset.planoPedido, email, confirmacao }) });
+    const r = await fetch("/api/pedido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ campanha: form.dataset.camp, plano: form.dataset.planoPedido, email, confirmacao, cnpj: cnpj ? cnpjFormatado(cnpj) : "", origem: origemDaVisita() }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || (!d.url && !d.formulario)) {
       const tema = temaPorId(SITE, form.dataset.camp), plano = planoPorId(SITE, form.dataset.planoPedido), w = ajudaWhatsApp(`Olá! Quero comprar ${tema.nome} no plano ${plano.nome}, por ${fmtBRL(plano.preco)}.`);
@@ -1003,11 +1020,77 @@ function montarArea(aba, item) {
   if (aba === "mensagens" && item) requestAnimationFrame(() => document.getElementById(`msg-${item}`)?.scrollIntoView({ block: "center" }));
 }
 
+/* ---------- "Tirar dúvida" (WhatsApp) na campanha, no teste e no pedido ----------
+   Fica no canto, acima das barras fixas do celular ("Ver planos" e "Baixar as 4 imagens"), nunca por cima delas.
+   Some com o teclado aberto (editor digitando) e com o convite de compra aberto. A mensagem cita o kit da tela. */
+const foneBR = n => { const d = String(n || "").replace(/\D/g, "").replace(/^55/, ""); return d.length >= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : String(n || ""); };
+let duvidaTimer = 0;
+function atualizarDuvida(r) {
+  const a = $("[data-duvida]"); if (!a) return;
+  const tema = temaPorId(SITE, r.id), plano = r.tela === "pedido" && planoPorId(SITE, r.plano);
+  const nome = tema ? tema.nome : r.tela === "editar" && COLECOES[r.id] ? COLECOES[r.id].nome : "";
+  const msg = r.tela === "pedido" && tema && plano ? `${SITE.saudacao} Estou no pedido do kit ${tema.nome} (${plano.nome}, ${fmtBRL(plano.preco)}) e tenho uma dúvida.`
+    : r.tela === "editar" && nome ? `${SITE.saudacao} Estou testando o kit ${nome} e tenho uma dúvida.`
+    : r.tela === "campanha" && tema ? `${SITE.saudacao} Estou vendo o kit ${tema.nome} e tenho uma dúvida.` : "";
+  const link = msg && ajudaWhatsApp(msg);
+  clearInterval(duvidaTimer);
+  if (!link) { a.hidden = true; return; }
+  a.href = link; a.hidden = false; posicionarDuvida(); duvidaTimer = setInterval(posicionarDuvida, 250);
+}
+function posicionarDuvida() {
+  const a = $("[data-duvida]"); if (!a || a.hidden) return;
+  const esconder = !!document.querySelector(".es.digitando, .cv-folha[open], dialog.fl[open]") || document.body.classList.contains("menu-aberto");
+  a.classList.toggle("fora", esconder);
+  // a barra fixa mais alta que está à vista no pé da tela ("Ver planos", "Baixar as 4 imagens")
+  let base = 0;
+  document.querySelectorAll("[data-barra-planos]:not(.fora), .ed-baixar").forEach(b => {
+    if (getComputedStyle(b).position !== "fixed" || !b.getClientRects().length) return;
+    const rt = b.getBoundingClientRect(); if (rt.height && rt.top < innerHeight) base = Math.max(base, innerHeight - rt.top);
+  });
+  a.style.setProperty("--acima", `${Math.round(base)}px`);
+}
+
+/* ---------- Termos, trocas e privacidade (#termos) ---------- */
+function viewTermos() {
+  const e = SITE.empresa || {}, w = linkContato(SITE.whatsappVendas, `${SITE.saudacao} Tenho uma dúvida sobre os termos.`);
+  const contato = [w && `WhatsApp <a href="${esc(w)}" target="_blank" rel="noopener">${esc(foneBR(SITE.whatsappVendas))}</a>`, e.email && `e-mail <a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`].filter(Boolean).join(" ou ") || "o WhatsApp informado no rodapé";
+  const quem = [e.razaoSocial, e.cnpj && `CNPJ ${e.cnpj}`, e.endereco].filter(Boolean).map(esc).join(" · ");
+  const pixel = !!SITE.metaPixel;
+  return `<section class="wrap topo-pag termos" id="termos">
+    <p class="eyebrow">POSTAGI</p>
+    <h1>Termos, trocas e privacidade</h1>
+    <p class="lede">O essencial, em poucas linhas. ${quem ? `Quem vende: ${quem}.` : ""}</p>
+    <h2>O que você recebe</h2>
+    <p>Um kit digital de conteúdo para redes sociais, da coleção que você escolher, no plano escolhido: carrosséis editáveis no próprio site (você troca fotos, textos, preços e a marca e baixa as imagens), roteiros de Reels para gravar (não são vídeos prontos), sequências de Stories, mensagens de WhatsApp, calendário e tutorial. O que cada plano inclui aparece na tabela de planos e na revisão do pedido.</p>
+    <h2>Como o acesso chega e quanto tempo dura</h2>
+    <p>Depois que o pagamento é confirmado, o link de acesso aparece na tela e é enviado ao e-mail informado no pedido. O acesso vale por <b>${acessoTexto()} a contar da compra</b>. As imagens que você baixar continuam suas depois desse prazo.</p>
+    <h2>Trocas e devolução do dinheiro</h2>
+    <p>Você tem <b>${SITE.diasReembolso || 7} dias, a contar da compra, para pedir o dinheiro de volta</b>, sem precisar explicar o motivo (Código de Defesa do Consumidor, art. 49). Peça pelo ${contato}, informando o e-mail usado na compra. A devolução é feita pelo mesmo meio de pagamento e o acesso ao kit é encerrado.</p>
+    <h2>Pagamento</h2>
+    <p>O pagamento é feito na página segura da InfinitePay, com Pix ou cartão. Os dados do cartão não passam pelo nosso site.</p>
+    <h2>Contato</h2>
+    <p>Dúvidas, problemas com o acesso ou pedidos de devolução: ${contato}.</p>
+    <h2>Dados que coletamos</h2>
+    <ul>
+      <li><b>E-mail</b> informado no pedido: usado só para enviar o acesso e falar sobre a sua compra.</li>
+      <li><b>CNPJ</b>, se você informar: usado só para emitir a nota fiscal.</li>
+      <li><b>Origem da visita</b> (o anúncio ou link que trouxe você, pelos parâmetros utm do endereço), gravada junto do pedido para sabermos quais anúncios funcionam.</li>
+      <li><b>Contagem anônima</b> de visitas e etapas do site (sem nome, e-mail ou endereço IP).</li>
+      <li><b>Suas fotos</b> não saem do seu celular: a edição acontece no próprio navegador e nada é enviado para o nosso servidor.</li>
+    </ul>
+    <h2>Pixel da Meta</h2>
+    <p>${pixel ? "Este site usa o Pixel da Meta (Facebook e Instagram) para medir os resultados dos nossos anúncios: ele registra quando alguém abre o site, vê uma campanha, testa com a própria foto, vai para o pagamento e conclui a compra. Não enviamos à Meta o seu e-mail, o seu nome nem o link de acesso. A Meta pode usar cookies do seu navegador; você pode limitar isso nas configurações de anúncios da sua conta da Meta e do navegador."
+      : "O site pode usar o Pixel da Meta (Facebook e Instagram) para medir os resultados dos anúncios. Quando estiver ativo, ele registra visitas, campanhas vistas, testes com foto, ida ao pagamento e compras, sem receber o seu e-mail, o seu nome ou o link de acesso."}</p>
+    <p class="hint">Atualizado em ${new Date(2026, 11, 17).toLocaleDateString("pt-BR")}.</p>
+  </section>`;
+}
+
 /* ---------- rotas ---------- */
 function rota() {
   const h = decodeURIComponent((location.hash || "#inicio").slice(1));
   if (h.startsWith("acesso=")) return { tela: "acesso", token: h.slice(7) };
   if (h.startsWith("campanha/")) return { tela: "campanha", id: h.slice(9) };
+  if (h === "termos") return { tela: "termos" };
   if (h === "retorno" || h.startsWith("retorno?")) return { tela: "retorno" };
   if (h.startsWith("pedido/")) { const [id, plano] = h.slice(7).split("/"); return { tela: "pedido", id, plano: plano || planoPadrao(SITE).id }; }
   if (h.startsWith("editar/")) { const [, id, carr] = h.split("/"); return { tela: "editar", id, carr: carr || "" }; }
@@ -1034,7 +1117,7 @@ function render(rolar = true) {
   if (!mesma || !rolar) {
     document.querySelector("dialog.fl")?.close();
     montados.forEach(m => m && m.destruir && m.destruir()); montados = [];
-    app.innerHTML = r.tela === "campanha" ? viewCampanha(r.id) : r.tela === "pedido" ? viewPedido(r.id, r.plano) : r.tela === "editar" ? viewEditar(r.id, r.carr) : r.tela === "area" ? viewArea(r.id, r.carr) : r.tela === "galeria" ? viewGaleria(r.id) : r.tela === "retorno" ? viewRetorno() : r.tela === "demonstracao" ? viewDemonstracao(r.id, r.carr) : viewInicio();
+    app.innerHTML = r.tela === "campanha" ? viewCampanha(r.id) : r.tela === "pedido" ? viewPedido(r.id, r.plano) : r.tela === "editar" ? viewEditar(r.id, r.carr) : r.tela === "area" ? viewArea(r.id, r.carr) : r.tela === "galeria" ? viewGaleria(r.id) : r.tela === "retorno" ? viewRetorno() : r.tela === "demonstracao" ? viewDemonstracao(r.id, r.carr) : r.tela === "termos" ? viewTermos() : viewInicio();
     if (r.tela === "galeria") montarGaleria(r.id);
     if (r.tela === "inicio") { montados.push(montarInicio()); montarCapasCampanhas(); }
     if (r.tela === "retorno") montados.push(montarRetorno());
@@ -1071,6 +1154,7 @@ function render(rolar = true) {
     if (r.tela === "area" && estado.area && estado.area.campanha) montarArea(r.id || "calendario", r.carr);
   }
   telaAtual = chave;
+  atualizarDuvida(r);
   const ativo = { "#negocio": r.ancora === "negocio" || r.tela === "campanha", "#galeria": r.tela === "galeria" || r.tela === "editar", "#demonstracao": r.tela === "demonstracao", "#quem-somos": r.ancora === "quem-somos", "#gestao": r.ancora === "gestao", "#area": r.tela === "area" };
   document.querySelectorAll(".menu a").forEach(a => a.classList.toggle("on", !!ativo[a.getAttribute("href")]));
   fecharMenu();
@@ -1147,7 +1231,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.b
 /* rodapé: só os dados comerciais confirmados (SITE.empresa); nada aparece enquanto estiverem vazios */
 (() => { const e = SITE.empresa || {}, el = $("[data-empresa]"); if (!el) return;
   const w = linkContato(e.whatsapp, SITE.saudacao || "");
-  const itens = [e.razaoSocial && esc(e.razaoSocial), e.cnpj && `CNPJ ${esc(e.cnpj)}`, e.email && `<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`, w && `<a href="${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`].filter(Boolean);
+  const itens = [e.razaoSocial && esc(e.razaoSocial), e.cnpj && `CNPJ ${esc(e.cnpj)}`, e.endereco && esc(e.endereco), e.email && `<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`, w && `<a href="${esc(w)}" target="_blank" rel="noopener">WhatsApp ${esc(foneBR(e.whatsapp))}</a>`].filter(Boolean);
   if (itens.length) { el.innerHTML = itens.map(i => `<span>${i}</span>`).join(""); el.hidden = false; } })();
 if (document.fonts) document.fonts.ready.then(() => document.documentElement.classList.add("fontes-ok"));
 contar("visita");

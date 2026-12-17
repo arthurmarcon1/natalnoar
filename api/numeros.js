@@ -3,7 +3,7 @@
    dias = 1 (hoje), 7, 30... ou 0 para desde o começo. Página para ler: /numeros.html. */
 import { json } from "./_http.js";
 import { segredoConfere } from "../private/acesso.js";
-import { EVENTOS, NOMES, desdeDias, diaBR, lerContagem, resumir } from "./_contador.js";
+import { EVENTOS, NOMES, desdeDias, diaBR, lerContagem, lerPedidos, resumir } from "./_contador.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") return json(res, 405, { erro: "Método não permitido." }, { Allow: "GET" });
@@ -14,5 +14,6 @@ export default async function handler(req, res) {
   const dias = Math.min(Math.max(0, Math.floor(Number(q.get("dias") ?? 30)) || 0), 3650);
   const desde = desdeDias(dias);
   const { totais, dias: porDia } = resumir(await lerContagem(desde));
-  return json(res, 200, { desde: desde || null, ate: diaBR(), eventos: EVENTOS.map(id => ({ id, nome: NOMES[id] })), totais, porDia });
+  const pedidos = await lerPedidos(desde).catch(() => []);
+  return json(res, 200, { desde: desde || null, ate: diaBR(), eventos: EVENTOS.map(id => ({ id, nome: NOMES[id] })), totais, porDia, pedidos });
 }

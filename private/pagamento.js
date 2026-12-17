@@ -125,8 +125,8 @@ export async function conferirPagamento(pedido, { transacao, slug }) {
 
 /* ---------- acesso: sempre o mesmo para o mesmo pedido ---------- */
 export function acessoDoPedido(pedido, segredo, base) {
-  const token = emitirToken({ campanha: pedido.campanha, plano: pedido.plano.id, dias: 365, referencia: `ip-${hmac("ref", pedido.nsu, segredo).slice(0, 12)}` }, segredo, pedido.criado);
+  const token = emitirToken({ campanha: pedido.campanha, plano: pedido.plano.id, dias: SITE.acessoDias || 365, referencia: `ip-${hmac("ref", pedido.nsu, segredo).slice(0, 12)}` }, segredo, pedido.criado);
   return { token, link: `${base}/#acesso=${token}` };
 }
-export const resumoPedido = p => ({ campanha: p.tema.nome, campanhaId: p.campanha, plano: p.plano.nome, planoId: p.plano.id, valor: p.valor, valorTexto: fmtBRL(p.valor / 100), email: mascararEmail(p.email), teste: p.teste });
+export const resumoPedido = p => ({ ordem: p.ordem, campanha: p.tema.nome, campanhaId: p.campanha, plano: p.plano.nome, planoId: p.plano.id, valor: p.valor, valorTexto: fmtBRL(p.valor / 100), email: mascararEmail(p.email), teste: p.teste });
 export const baseDoSite = req => (process.env.SITE_URL || `https://${req.headers.host}`).replace(/\/$/, "");

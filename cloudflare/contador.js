@@ -6,6 +6,8 @@ export class Contador {
     this.sql = state.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS contagem (dia TEXT NOT NULL, evento TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (dia, evento))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS unicos (chave TEXT PRIMARY KEY)");
+    // pedidos: sem e-mail nem nome; só o que serve para a nota fiscal (CNPJ, se informado) e para saber de qual anúncio veio a venda
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pedidos (ordem TEXT PRIMARY KEY, criado TEXT NOT NULL, campanha TEXT, plano TEXT, valor INTEGER, cnpj TEXT, utm_source TEXT, utm_campaign TEXT, utm_content TEXT, pago TEXT)");
   }
   async fetch(request) {
     const url = new URL(request.url);
@@ -18,6 +20,18 @@ export class Contador {
       this.sql.exec("INSERT INTO contagem (dia, evento, n) VALUES (?, ?, 1) ON CONFLICT (dia, evento) DO UPDATE SET n = n + 1", dia, evento);
       return Response.json({ ok: true });
     }
+    if (url.pathname === "/pedido" && request.method === "POST") {
+      const p = await request.json();
+      this.sql.exec("INSERT INTO pedidos (ordem, criado, campanha, plano, valor, cnpj, utm_source, utm_campaign, utm_content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (ordem) DO NOTHING",
+        p.ordem, p.criado, p.campanha, p.plano, p.valor, p.cnpj || "", p.utm_source || "", p.utm_campaign || "", p.utm_content || "");
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/pago" && request.method === "POST") {
+      const { ordem, quando } = await request.json();
+      this.sql.exec("UPDATE pedidos SET pago = ? WHERE ordem = ? AND pago IS NULL", quando, ordem);
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/pedidos") return Response.json(this.sql.exec("SELECT * FROM pedidos WHERE criado >= ? ORDER BY criado DESC LIMIT 500", url.searchParams.get("desde") || "").toArray());
     if (url.pathname === "/ler") return Response.json(this.sql.exec("SELECT dia, evento, n FROM contagem WHERE dia >= ? ORDER BY dia, evento", url.searchParams.get("desde") || "").toArray());
     return new Response("não encontrado", { status: 404 });
   }
@@ -32,5 +46,8 @@ export function contadorDO(ns) {
       return (await r.json()).ok === true;
     },
     async ler(desde) { return (await obj().fetch(`https://contador/ler?desde=${encodeURIComponent(desde)}`)).json(); },
+    async pedido(p) { await obj().fetch("https://contador/pedido", { method: "POST", body: JSON.stringify(p) }); },
+    async pago(ordem, quando) { await obj().fetch("https://contador/pago", { method: "POST", body: JSON.stringify({ ordem, quando }) }); },
+    async pedidos(desde) { return (await obj().fetch(`https://contador/pedidos?desde=${encodeURIComponent(desde)}`)).json(); },
   };
 }

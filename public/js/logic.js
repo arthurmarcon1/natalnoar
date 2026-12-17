@@ -160,3 +160,20 @@ export function zipStore(files, data = new Date()) {
   let p = 0; for (const b of partes) { out.set(b, p); p += b.length; }
   return out;
 }
+
+/* ---------- CNPJ (campo opcional da nota fiscal no pedido) ----------
+   Aceita com ou sem pontuação. Confere os dois dígitos verificadores. Vazio não é erro (o campo é opcional). */
+export function cnpjValido(v) {
+  const d = String(v || "").replace(/\D/g, "");
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  const dv = n => { let s = 0, p = n - 7; for (let i = 0; i < n; i++) { s += +d[i] * p--; if (p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === +d[12] && dv(13) === +d[13];
+}
+export const cnpjFormatado = v => { const d = String(v || "").replace(/\D/g, ""); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : ""; };
+
+/* ---------- prazo do acesso (SITE.acessoDias), em texto ---------- */
+export function prazoAcesso(dias = 365) {
+  if (dias % 365 === 0) { const a = dias / 365; return a === 1 ? "1 ano" : `${a} anos`; }
+  if (dias % 30 === 0) { const m = dias / 30; return m === 1 ? "1 mês" : `${m} meses`; }
+  return `${dias} dias`;
+}

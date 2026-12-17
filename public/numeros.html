@@ -61,6 +61,9 @@
     <div class="leitura" id="leitura"></div>
     <h2>Por dia</h2>
     <div class="tabela"><table id="dias"></table></div>
+    <h2>Pedidos</h2>
+    <p class="nota">Cada ida ao pagamento, com o número do pedido (o mesmo que aparece na InfinitePay), o CNPJ para a nota fiscal (se a pessoa informou) e o anúncio de origem (utm). Sem e-mail.</p>
+    <div class="tabela"><table id="pedidos"></table></div>
     <p class="nota">Este aparelho não entra na contagem. A contagem começou quando esta página foi publicada; o que veio antes não aparece.</p>
   </section>
 </main>
@@ -108,6 +111,11 @@
     const cols = d.eventos.map(e => e.id);
     $("#dias").innerHTML = `<thead><tr><th>Dia</th>${cols.map(c => `<th>${CURTOS[c]}</th>`).join("")}</tr></thead><tbody>${
       d.porDia.length ? d.porDia.map(l => `<tr><td>${l.dia.slice(8)}/${l.dia.slice(5, 7)}</td>${cols.map(c => `<td>${l[c]}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${cols.length + 1}">Nada ainda.</td></tr>`}</tbody>`;
+    const ps = d.pedidos || [], h = v => String(v || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const quando = iso => { const x = new Date(iso); return isNaN(x) ? "" : x.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+    $("#pedidos").innerHTML = `<thead><tr><th>Quando</th><th>Pedido</th><th>Kit · plano</th><th>Valor</th><th>Pagou</th><th>CNPJ</th><th>Origem (utm)</th></tr></thead><tbody>${
+      ps.length ? ps.map(p => `<tr><td>${quando(p.criado)}</td><td>${h(p.ordem)}</td><td>${h(p.campanha)} · ${h(p.plano)}</td><td>${(p.valor / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>${p.pago ? "✓ " + quando(p.pago) : "–"}</td><td>${h(p.cnpj) || "–"}</td><td>${[p.utm_source, p.utm_campaign, p.utm_content].filter(Boolean).map(h).join(" · ") || "–"}</td></tr>`).join("")
+        : `<tr><td colspan="7">Nenhum pedido neste período.</td></tr>`}</tbody>`;
   }
 
   $("#entrar").addEventListener("submit", e => { e.preventDefault(); senha = $("#senha").value.trim(); carregar(); });

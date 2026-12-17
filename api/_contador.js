@@ -22,8 +22,11 @@ export const diaBR = (data = new Date()) => FUSO.format(data);
 export const desdeDias = (dias, agora = new Date()) => dias > 0 ? diaBR(new Date(agora.getTime() - (dias - 1) * 864e5)) : "";
 
 function contadorNaMemoria() {
-  const linhas = new Map(), unicos = new Set();
+  const linhas = new Map(), unicos = new Set(), pedidos = new Map();
   return {
+    async pedido(p) { if (!pedidos.has(p.ordem)) pedidos.set(p.ordem, { ...p, pago: null }); },
+    async pago(ordem, quando) { const p = pedidos.get(ordem); if (p && !p.pago) p.pago = quando; },
+    async pedidos(desde) { return [...pedidos.values()].filter(p => p.criado >= desde).sort((a, b) => b.criado.localeCompare(a.criado)); },
     async somar(evento, dia, unico) {
       if (unico) { if (unicos.has(unico)) return false; unicos.add(unico); }
       const k = `${dia}|${evento}`;
@@ -47,6 +50,22 @@ export async function registrar(evento, { unico = "", data } = {}) {
   catch (e) { console.error("contador:", e && e.message || e); return false; } // a contagem nunca atrapalha a venda
 }
 export const lerContagem = (desde = "") => atual.ler(desde);
+
+/* Pedidos (para a nota fiscal e para saber de qual anúncio veio cada venda): número curto do pedido (o mesmo da
+   InfinitePay), coleção, plano, valor, CNPJ se informado e utm_source/campaign/content. Sem e-mail nem nome.
+   Nunca atrapalha a venda: se falhar, só fica sem a linha. */
+const limpar = v => String(v || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 100);
+export async function registrarPedido(pedido, { cnpj = "", origem = {} } = {}) {
+  try {
+    await atual.pedido({ ordem: pedido.ordem, criado: new Date(pedido.criado).toISOString(), campanha: pedido.campanha, plano: pedido.plano.id, valor: pedido.valor,
+      cnpj: limpar(cnpj), utm_source: limpar(origem.utm_source), utm_campaign: limpar(origem.utm_campaign), utm_content: limpar(origem.utm_content) });
+    return true;
+  } catch (e) { console.error("pedidos:", e && e.message || e); return false; }
+}
+export async function marcarPago(pedido, quando = new Date()) {
+  try { await atual.pago(pedido.ordem, quando.toISOString()); return true; } catch (e) { console.error("pedidos:", e && e.message || e); return false; }
+}
+export const lerPedidos = (desde = "") => atual.pedidos(desde ? `${desde}T00:00` : "");
 
 /* linhas {dia, evento, n} → totais do período e uma linha por dia (mais recente primeiro) */
 export function resumir(linhas) {

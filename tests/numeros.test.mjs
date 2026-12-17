@@ -66,3 +66,17 @@ test("resumo e período em horário de Brasília", () => {
   assert.equal(r.totais.visita, 5);
   assert.deepEqual(r.dias.map(l => l.dia), ["2026-12-11", "2026-12-10"]);
 });
+
+test("pedidos: CNPJ da nota e origem (utm) gravados com o número do pedido, sem e-mail; pago marcado uma vez", async () => {
+  usarContador((await import("../cloudflare/contador.js")).contadorDO(env.CONTADOR));
+  const { registrarPedido, marcarPago } = await import("../api/_contador.js");
+  const { criarPedido } = await import("../private/pagamento.js");
+  const ped = criarPedido({ campanha: "presentes-por-orcamento", plano: "natal-virada", email: "cliente@exemplo.com" }, process.env.ACESSO_SECRET);
+  assert.equal(await registrarPedido(ped, { cnpj: "65.805.395/0001-45", origem: { utm_source: "instagram", utm_campaign: "natal", utm_content: "reel-1", email: "x@y.z" } }), true);
+  await registrarPedido(ped, { cnpj: "outro" });   // repetido: não sobrescreve
+  await marcarPago(ped, new Date("2026-12-18T12:00:00Z")); await marcarPago(ped, new Date("2026-12-19T12:00:00Z"));
+  const d = await (await numeros("?dias=1")).json(), p = d.pedidos.find(x => x.ordem === ped.ordem);
+  assert.ok(p, "o pedido aparece em /api/numeros");
+  assert.deepEqual([p.campanha, p.plano, p.valor, p.cnpj, p.utm_source, p.utm_campaign, p.utm_content, p.pago], ["presentes-por-orcamento", "natal-virada", 18990, "65.805.395/0001-45", "instagram", "natal", "reel-1", "2026-12-18T12:00:00.000Z"]);
+  assert.ok(!JSON.stringify(d.pedidos).includes("@"), "nenhum e-mail guardado");
+});

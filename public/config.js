@@ -65,12 +65,12 @@ export const SITE = {
   // ver private/pagamento.js) ou "whatsapp" (pedido pela conversa e link de acesso gerado à mão).
   pagamento: "infinitepay",
   modoCompra: "revisao",
-  /* PENDENTE (02/12/2026): o número antigo (555599408766) tem só 8 dígitos depois do DDD e não foi confirmado.
-     Vazio = os links de WhatsApp ficam ocultos no site e no e-mail. Preencha com DDI + DDD + número (13 dígitos
-     para celular, ex.: "55559XXXXXXXX") quando a equipe confirmar. */
-  whatsappVendas: "",
+  /* WhatsApp da Duda (confirmado em 17/12/2026): DDI + DDD + número, 12 dígitos, e está certo assim.
+     O site aceita 12 ou 13 dígitos (linkContato em js/logic.js) e nunca acrescenta dígito.
+     Vazio = os links de WhatsApp somem do site e do e-mail. */
+  whatsappVendas: "555599408766",
   mensagemCompra: "Olá, equipe POSTAGI! Quero comprar a campanha {campanha} no plano {plano}, por {preco}. Como faço o pagamento?",
-  contatoGestao: "",
+  contatoGestao: "555599408766",
   // Vídeo "Veja como editar sua campanha" na página inicial (gravação do editor com narração).
   // Vazio = mostra uma prévia do editor e o botão "Testar o editor". Preenchido = aparece o play.
   // src: arquivo .mp4 em public/ ou link https direto; webm: versão .webm (opcional, para navegadores sem H.264); poster: capa (opcional).
@@ -108,8 +108,14 @@ export const SITE = {
      chiliOriginal / chiliPost: a foto original da Chili e o post pronto feito com ela (aparecem lado a lado,
      logo abaixo do botão de teste, só quando os dois estiverem preenchidos, ex.: "assets/demo/chili-original.jpg"). */
   demonstracao: { video: null, chiliOriginal: "", chiliPost: "" },
-  /* Dados comerciais do rodapé: só aparecem os campos preenchidos e confirmados. */
-  empresa: { razaoSocial: "", cnpj: "", email: "", whatsapp: "" },
+  /* Dados comerciais (rodapé e página de Termos): só aparecem os campos preenchidos e confirmados.
+     PENDENTE: razaoSocial (como está no certificado do MEI), endereco e email de atendimento. */
+  empresa: { razaoSocial: "", cnpj: "65.805.395/0001-45", endereco: "", email: "", whatsapp: "555599408766" },
+  /* Quanto tempo o acesso ao kit dura depois da compra. É o prazo que o servidor grava no link de acesso
+     (acesso.expira, private/pagamento.js) e o que aparece no pedido e nos Termos. */
+  acessoDias: 365,
+  /* Dias para pedir o dinheiro de volta (Termos e pedido). */
+  diasReembolso: 7,
 
   publicos: [
     {
