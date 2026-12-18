@@ -27,7 +27,7 @@
    ===================================================================== */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { SITE } from "../public/config.js";
-import { planoPorId, temaPorId, fmtBRL } from "../public/js/logic.js";
+import { planoPorId, temaPorId, fmtBRL, cupomValido, centavosComCupom, normalizarCupom } from "../public/js/logic.js";
 import { CAMPANHAS } from "./campanhas/index.js";
 import { emitirToken } from "./acesso.js";
 
@@ -47,28 +47,32 @@ export const naPrevia = () => process.env.VERCEL_ENV === "preview" || process.en
 export const precoTestePrevia = () => { const v = Number(process.env.PRECO_TESTE_CENTAVOS); return naPrevia() && v >= 100 ? Math.round(v) : 0; };
 
 /* ---------- pedido assinado ---------- */
-export function criarPedido({ campanha, plano: planoId, email, teste = false }, segredo, agora = Date.now()) {
+export function criarPedido({ campanha, plano: planoId, email, teste = false, cupom = "" }, segredo, agora = Date.now()) {
   if (!segredo || segredo.length < 32) throw Object.assign(new Error("Servidor sem ACESSO_SECRET."), { status: 503 });
   const tema = temaPorId(SITE, campanha), plano = planoPorId(SITE, planoId);
   if (!tema || !CAMPANHAS_A_VENDA().includes(campanha)) throw Object.assign(new Error("Coleção indisponível."), { status: 400 });
   if (!plano) throw Object.assign(new Error("Plano desconhecido."), { status: 400 });
   email = String(email || "").trim().toLowerCase();
   if (!EMAIL_OK(email)) throw Object.assign(new Error("E-mail inválido."), { status: 400 });
+  // cupom (SITE.cupom): o desconto é calculado aqui, com as regras de public/js/logic.js; código inválido ou vencido é recusado
+  const codigo = normalizarCupom(cupom);
+  if (codigo && !cupomValido(SITE, codigo, new Date(agora))) throw Object.assign(new Error("Este cupom não vale mais. Tire o cupom para continuar com o preço normal."), { status: 400 });
   const testePreco = teste || precoTestePrevia() ? Number(process.env.PRECO_TESTE_CENTAVOS) : 0;
-  const valor = testePreco >= 100 ? Math.round(testePreco) : centavos(plano);   // mínimo da InfinitePay: R$ 1,00
-  // formato curto (o limite do order_nsu não é documentado): campanha~plano~valor~e-mail~data(base 36)~teste
-  const dados = b64([campanha, plano.id, valor, email, Math.floor(agora / 1000).toString(36), valor !== centavos(plano) ? 1 : 0].join("~"));
+  const ehTeste = testePreco >= 100;
+  const valor = ehTeste ? Math.round(testePreco) : centavosComCupom(plano, SITE, codigo, new Date(agora));   // mínimo da InfinitePay: R$ 1,00
+  // formato curto (o limite do order_nsu não é documentado): campanha~plano~valor~e-mail~data(base 36)~teste~cupom
+  const dados = b64([campanha, plano.id, valor, email, Math.floor(agora / 1000).toString(36), ehTeste ? 1 : 0, ...(codigo && !ehTeste ? [codigo] : [])].join("~"));
   const nsu = `${dados}.${hmac("pedido", dados, segredo).slice(0, 22)}`;
-  return { nsu, ordem: ordemCurta(nsu, segredo), campanha, tema, plano, valor, email, criado: Math.floor(agora / 1000) * 1000, teste: valor !== centavos(plano) };
+  return { nsu, ordem: ordemCurta(nsu, segredo), campanha, tema, plano, valor, email, criado: Math.floor(agora / 1000) * 1000, teste: ehTeste, cupom: codigo && !ehTeste ? codigo : "" };
 }
 export function lerPedido(nsu, segredo) {
   if (!segredo || typeof nsu !== "string" || nsu.length > 600) return null;
   const [dados, sig, ...resto] = nsu.split(".");
   if (!dados || !sig || resto.length || !igual(sig, hmac("pedido", dados, segredo).slice(0, 22))) return null;
-  const [c, pl, v, e, t, x] = Buffer.from(dados, "base64url").toString("utf8").split("~");
+  const [c, pl, v, e, t, x, cp = ""] = Buffer.from(dados, "base64url").toString("utf8").split("~");
   const tema = temaPorId(SITE, c), plano = planoPorId(SITE, pl), valor = Number(v), criado = parseInt(t, 36) * 1000;
   if (!tema || !plano || !EMAIL_OK(e) || !Number.isInteger(valor) || !(criado > 0)) return null;
-  return { nsu, ordem: ordemCurta(nsu, segredo), campanha: c, tema, plano, valor, email: e, criado, teste: x === "1" };
+  return { nsu, ordem: ordemCurta(nsu, segredo), campanha: c, tema, plano, valor, email: e, criado, teste: x === "1", cupom: cp };
 }
 /* número do pedido que vai para a InfinitePay (order_nsu): curto, só letras, números e hífen.
    O checkout recusa campos com mais de 128 caracteres (suporte da InfinitePay, 02/12/2026), e o pedido
@@ -89,7 +93,7 @@ export async function criarLink(pedido, { base, segredo }) {
   if (!handle) throw Object.assign(new Error("Pagamento ainda não configurado (INFINITEPAY_HANDLE)."), { status: 503 });
   const corpo = {
     handle, order_nsu: pedido.ordem,
-    items: [{ quantity: 1, price: pedido.valor, description: `Natal no Ar · ${pedido.tema.nome} · ${pedido.plano.nome}${pedido.teste ? " (teste)" : ""}`.slice(0, DESCRICAO_MAX) }],
+    items: [{ quantity: 1, price: pedido.valor, description: `Natal no Ar · ${pedido.tema.nome} · ${pedido.plano.nome}${pedido.teste ? " (teste)" : pedido.cupom ? ` (cupom ${pedido.cupom})` : ""}`.slice(0, DESCRICAO_MAX) }],
     redirect_url: `${base}/retorno.html?pedido=${encodeURIComponent(pedido.nsu)}`,
     webhook_url: `${base}/api/infinitepay?k=${tokenWebhook(segredo)}&p=${encodeURIComponent(pedido.nsu)}${naPrevia() && process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? `&x-vercel-protection-bypass=${encodeURIComponent(process.env.VERCEL_AUTOMATION_BYPASS_SECRET)}` : ""}`,
     customer: { email: pedido.email }
@@ -128,5 +132,5 @@ export function acessoDoPedido(pedido, segredo, base) {
   const token = emitirToken({ campanha: pedido.campanha, plano: pedido.plano.id, dias: SITE.acessoDias || 365, referencia: `ip-${hmac("ref", pedido.nsu, segredo).slice(0, 12)}` }, segredo, pedido.criado);
   return { token, link: `${base}/#acesso=${token}` };
 }
-export const resumoPedido = p => ({ ordem: p.ordem, campanha: p.tema.nome, campanhaId: p.campanha, plano: p.plano.nome, planoId: p.plano.id, valor: p.valor, valorTexto: fmtBRL(p.valor / 100), email: mascararEmail(p.email), teste: p.teste });
+export const resumoPedido = p => ({ ordem: p.ordem, campanha: p.tema.nome, campanhaId: p.campanha, plano: p.plano.nome, planoId: p.plano.id, valor: p.valor, valorTexto: fmtBRL(p.valor / 100), email: mascararEmail(p.email), teste: p.teste, ...(p.cupom ? { cupom: p.cupom } : {}) });
 export const baseDoSite = req => (process.env.SITE_URL || `https://${req.headers.host}`).replace(/\/$/, "");

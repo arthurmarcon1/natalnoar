@@ -7,6 +7,8 @@ export class Contador {
     this.sql.exec("CREATE TABLE IF NOT EXISTS contagem (dia TEXT NOT NULL, evento TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (dia, evento))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS unicos (chave TEXT PRIMARY KEY)");
     // pedidos: sem e-mail nem nome; só o que serve para a nota fiscal (CNPJ, se informado) e para saber de qual anúncio veio a venda
+    // contatos de quem pediu o cupom no teste grátis (aceitaram receber mensagens da POSTAGI)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS leads (whatsapp TEXT PRIMARY KEY, criado TEXT NOT NULL, loja TEXT, campanha TEXT, utm_source TEXT, utm_campaign TEXT, utm_content TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS pedidos (ordem TEXT PRIMARY KEY, criado TEXT NOT NULL, campanha TEXT, plano TEXT, valor INTEGER, cnpj TEXT, utm_source TEXT, utm_campaign TEXT, utm_content TEXT, pago TEXT)");
   }
   async fetch(request) {
@@ -31,6 +33,13 @@ export class Contador {
       this.sql.exec("UPDATE pedidos SET pago = ? WHERE ordem = ? AND pago IS NULL", quando, ordem);
       return Response.json({ ok: true });
     }
+    if (url.pathname === "/lead" && request.method === "POST") {
+      const l = await request.json();
+      this.sql.exec("INSERT INTO leads (whatsapp, criado, loja, campanha, utm_source, utm_campaign, utm_content) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (whatsapp) DO UPDATE SET criado = excluded.criado, loja = excluded.loja, campanha = excluded.campanha",
+        l.whatsapp, l.criado, l.loja || "", l.campanha || "", l.utm_source || "", l.utm_campaign || "", l.utm_content || "");
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/leads") return Response.json(this.sql.exec("SELECT * FROM leads WHERE criado >= ? ORDER BY criado DESC LIMIT 500", url.searchParams.get("desde") || "").toArray());
     if (url.pathname === "/pedidos") return Response.json(this.sql.exec("SELECT * FROM pedidos WHERE criado >= ? ORDER BY criado DESC LIMIT 500", url.searchParams.get("desde") || "").toArray());
     if (url.pathname === "/ler") return Response.json(this.sql.exec("SELECT dia, evento, n FROM contagem WHERE dia >= ? ORDER BY dia, evento", url.searchParams.get("desde") || "").toArray());
     return new Response("não encontrado", { status: 404 });
@@ -49,5 +58,7 @@ export function contadorDO(ns) {
     async pedido(p) { await obj().fetch("https://contador/pedido", { method: "POST", body: JSON.stringify(p) }); },
     async pago(ordem, quando) { await obj().fetch("https://contador/pago", { method: "POST", body: JSON.stringify({ ordem, quando }) }); },
     async pedidos(desde) { return (await obj().fetch(`https://contador/pedidos?desde=${encodeURIComponent(desde)}`)).json(); },
+    async lead(l) { await obj().fetch("https://contador/lead", { method: "POST", body: JSON.stringify(l) }); },
+    async leads(desde) { return (await obj().fetch(`https://contador/leads?desde=${encodeURIComponent(desde)}`)).json(); },
   };
 }

@@ -3,7 +3,8 @@ import { DEMOS } from "../amostra/index.js";
 import {
   fmtBRL, temasDoPublico, publicoPorId, temaPorId, estadoCompra, linkContato,
   planoPorId, planoPadrao, pecasDoPlano, entregasDoPlano, calendariosDoConteudo,
-  cnpjValido, cnpjFormatado, prazoAcesso, faseDaOferta, calendarioDoPlano
+  cnpjValido, cnpjFormatado, prazoAcesso, faseDaOferta, calendarioDoPlano,
+  cupomAtivo, cupomValido, centavosComCupom, normalizarCupom, whatsappValido
 } from "./logic.js";
 import { montarEstudio } from "./estudio-editor.js";
 import { montarCarrossel, montarFormatos } from "./demo.js";
@@ -38,6 +39,10 @@ const UTM = ["utm_source", "utm_campaign", "utm_content"];
 (() => { try { const q = new URLSearchParams(location.search), o = {};
   UTM.forEach(k => { const v = (q.get(k) || "").trim().slice(0, 100); if (v) o[k] = v; });
   if (Object.keys(o).length) guardado.set("nna-origem", JSON.stringify(o), ses); } catch {} })();
+/* cupom guardado no aparelho (pedido pelo teste grátis); só vale enquanto SITE.cupom valer */
+const CUPOM_K = "nna-cupom";
+const meuCupom = () => { const k = normalizarCupom(guardado.get(CUPOM_K, "")); return cupomValido(SITE, k) ? k : ""; };
+const ateTexto = c => c && c.ate ? ` até ${c.ate.slice(8)}/${c.ate.slice(5, 7)}` : "";
 const origemDaVisita = () => { try { return JSON.parse(guardado.get("nna-origem", "{}", ses) || "{}"); } catch { return {}; } };
 const estado = {
   publico: publicoPorId(SITE, guardado.get("nna-publico", "loja")) ? guardado.get("nna-publico", "loja") : "loja",
@@ -112,7 +117,7 @@ function tabelaPlanos(tema, { home = false } = {}) {
         <p class="hint">${fase().viradaApoio ? `${esc(fase().viradaApoio)} ` : ""}No total: ${virada.carrosseis} carrosséis, ${virada.roteiros} roteiros de Reels e ${virada.stories} sequências de Stories.</p>
         <button type="button" class="link" data-escolher-plano="${virada.id}" ${sel.id === virada.id ? "hidden" : ""}>Escolher o ${esc(virada.nome)}</button></div>
     </article>
-    <div class="cmp-acao">${resumoPlano(tema, sel)}<div id="pl-botao">${botaoPlano(tema, sel, home)}</div><p class="cmp-acesso" data-como-recebe>${esc(comoRecebe().curto)}</p></div>
+    <div class="cmp-acao">${resumoPlano(tema, sel)}<div id="pl-botao">${botaoPlano(tema, sel, home)}</div><p class="cmp-acesso" data-como-recebe>${esc(comoRecebe().curto)}</p>${meuCupom() ? `<p class="cmp-cupom" data-cupom-aviso>Seu cupom <b>${esc(meuCupom())}</b> (${cupomAtivo(SITE).desconto}% de desconto) entra sozinho no pedido.</p>` : ""}</div>
   </div>`;
 }
 function botaoPlano(tema, p, home) {
@@ -122,10 +127,20 @@ function resumoPlano(tema, p) {
   const cal = calPlano(p);
   return `<p class="pl-escolhido" id="pl-escolhido" aria-live="polite"><span>Kit ${esc(tema.nome)} ·</span> <b>${esc(p.nome)}</b> <span class="num">${fmtBRL(p.preco)}</span><span class="pl-cal"><b>${esc(cal.expressa)}</b> para começar já. ${esc(cal.completo)}.</span></p>`;
 }
+/* ---------- Quem já usou (SITE.depoimentos; vazio = a seção não aparece) ---------- */
+function depoimentosHTML() {
+  const ds = (SITE.depoimentos || []).filter(d => d && d.loja && d.frase);
+  if (!ds.length) return "";
+  return `<section class="wrap bloco dep-sec" aria-labelledby="dep-t">
+    <h2 id="dep-t" class="h2-sec">Quem já usou</h2>
+    <div class="dep-lista">${ds.map(d => `<figure class="dep">${d.imagem ? `<img src="${esc(d.imagem)}" alt="Post publicado por ${esc(d.loja)}" loading="lazy" width="1080" height="1350">` : ""}
+      <blockquote>“${esc(d.frase)}”</blockquote><figcaption><b>${esc(d.loja)}</b>${d.cidade ? ` · ${esc(d.cidade)}` : ""}</figcaption></figure>`).join("")}</div>
+  </section>`;
+}
 const TESTE_K = "nna-teste:";
 function secaoPlanos(tema) {
   const teste = guardado.get(TESTE_K + tema.id, "", ses), x = teste && carrDoCat(tema.id, teste);
-  return `<section class="wrap bloco planos-sec" id="planos" aria-labelledby="planos-t">
+  return `${depoimentosHTML()}<section class="wrap bloco planos-sec" id="planos" aria-labelledby="planos-t">
     <h2 id="planos-t" class="h2-sec">Escolha seu plano</h2>
     ${x ? `<a class="link voltar pl-teste" href="#editar/${tema.id}/${x.id}">← Voltar ao meu teste: ${esc(x.nome)}</a>` : ""}
     ${tabelaPlanos(tema)}
@@ -292,7 +307,7 @@ function viewInicio() {
 
   ${quemSomosHTML(q)}
 
-  <section class="wrap kits-sec" id="kits" aria-labelledby="kits-t">
+  ${depoimentosHTML()}<section class="wrap kits-sec" id="kits" aria-labelledby="kits-t">
     <div class="kits-cab">
       <h2 id="kits-t" class="h2-sec">Escolha seu kit de Natal</h2>
       <div class="seg seg-kits" role="radiogroup" aria-label="Seu negócio">${SITE.publicos.map(p => `<button type="button" role="radio" data-seg-kits="${p.id}" aria-checked="${p.id === seg}">${rotPublico(p.id)}</button>`).join("")}</div>
@@ -629,6 +644,7 @@ function abrirConvite(tema, tipo) {
     <div class="cv-cab"><div><p class="eyebrow">${esc(tema.nome)}</p><h2 id="cv-t" class="sub-t">${esc(titulo)}</h2></div>
       <button type="button" class="cv-x" data-cv-fechar aria-label="Fechar">×</button></div>
     <p class="cv-txt">No kit, todas as telas saem <b>sem marca-d'água</b>, e você recebe também os roteiros de Reels, os Stories, as mensagens e o calendário.</p>
+    ${blocoCupom(tema)}
     ${tabelaPlanos(tema)}
     <button type="button" class="btn ghost block" data-cv-fechar>Continuar editando</button>
   </dialog>`);
@@ -637,6 +653,39 @@ function abrirConvite(tema, tipo) {
   d.addEventListener("close", () => d.remove());
   montarCapasCampanhas(d);
   d.showModal(); d.querySelector(".cv-x").focus();
+}
+
+/* ---------- cupom em troca do WhatsApp (convite do teste grátis) ---------- */
+function cupomOk(c, k) {
+  return `<p class="cv-cupom-ok" role="status">Seu cupom: <b>${esc(k)}</b> · ${c.desconto}% de desconto${ateTexto(c)}. Ele já entra sozinho no pedido.</p>`;
+}
+function blocoCupom(tema) {
+  const c = cupomAtivo(SITE); if (!c) return "";
+  if (meuCupom()) return cupomOk(c, meuCupom());
+  return `<form class="cv-cupom" data-lead data-camp="${tema.id}" novalidate>
+    <p class="cv-cupom-t"><b>Ganhe ${c.desconto}% de desconto</b> no kit. Deixe seu WhatsApp e o cupom aparece na hora.</p>
+    <label class="campo"><span>Nome da sua loja ou do seu trabalho</span><input name="loja" autocomplete="organization" maxlength="60" required></label>
+    <label class="campo"><span>WhatsApp com DDD</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(55) 99999-9999" required></label>
+    <label class="cv-aceite"><input type="checkbox" name="aceite"> <span>Aceito receber mensagens da POSTAGI no WhatsApp.</span></label>
+    <p class="pg-erro" role="alert" hidden></p>
+    <button class="btn block" type="submit"><span>Quero meu cupom de ${c.desconto}%</span></button>
+  </form>`;
+}
+async function enviarLead(form) {
+  const erro = form.querySelector(".pg-erro"), btn = form.querySelector("button[type=submit]"), f = new FormData(form);
+  const falha = m => { erro.textContent = m; erro.hidden = false; btn.disabled = false; btn.classList.remove("carregando"); };
+  const loja = String(f.get("loja") || "").trim(), whatsapp = String(f.get("whatsapp") || "").trim();
+  if (loja.length < 2) return falha("Escreva o nome da sua loja ou do seu trabalho.");
+  if (!whatsappValido(whatsapp)) return falha("Confira o WhatsApp, com DDD.");
+  if (!f.get("aceite")) return falha("Marque que aceita receber mensagens da POSTAGI para receber o cupom.");
+  erro.hidden = true; btn.disabled = true; btn.classList.add("carregando");
+  try {
+    const r = await fetch("/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ loja, whatsapp, campanha: form.dataset.camp, aceite: true, origem: origemDaVisita() }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.cupom) return falha(d.erro || "Não deu certo agora. Tente de novo em instantes.");
+    guardado.set(CUPOM_K, d.cupom.codigo);
+    form.outerHTML = cupomOk(cupomAtivo(SITE) || d.cupom, d.cupom.codigo);
+  } catch { falha("Sem conexão. Tente de novo em instantes."); }
 }
 
 /* ---------- revisão do pedido (modo de testes) ---------- */
@@ -655,7 +704,7 @@ function viewPedido(id, planoId) {
       <div class="rc-linha"><span><small>Kit da coleção</small><b>${esc(tema.nome)}</b><small>${tema.publico === "loja" ? "Para lojistas" : "Para prestadoras de serviço"}</small></span></div>
       <div class="rc-linha rc-plano"><span><small>Plano</small><b>${esc(plano.nome)}</b></span><b class="num">${fmtBRL(plano.preco)}</b></div>
       <ul class="rc-itens">${[...entregasDoPlano(plano, fase()), ...extras, ...virada].map(a => `<li>${esc(a)}</li>`).join("")}</ul>
-      <div class="rc-total"><span>Total</span><b class="num">${fmtBRL(plano.preco)}</b></div>
+      ${totaisPedido(plano, meuCupom())}
     </div>
     ${SITE.pagamento === "infinitepay" ? formPagamento(tema, plano) : `
     <p class="aviso-pedido" role="note"><b>Nenhum pagamento foi feito.</b> Esta tela só mostra o pedido. O pagamento acontece no próximo passo e o acesso é liberado depois da confirmação.</p>
@@ -663,12 +712,26 @@ function viewPedido(id, planoId) {
   </section>`;
 }
 
+/* linhas de desconto e total do recibo (o servidor recalcula o valor cobrado com as mesmas regras) */
+function totaisPedido(plano, codigo) {
+  const c = cupomValido(SITE, codigo), total = centavosComCupom(plano, SITE, codigo) / 100;
+  return `<div data-totais-pedido>${c ? `<div class="rc-desc"><span>Cupom ${esc(normalizarCupom(codigo))} · ${c.desconto}%</span><b class="num">− ${fmtBRL(plano.preco - total)}</b></div>` : ""}
+      <div class="rc-total"><span>Total</span><b class="num">${fmtBRL(total)}</b></div></div>`;
+}
+function atualizarCupomPedido(form) {
+  const plano = planoPorId(SITE, form.dataset.planoPedido), campo = form.querySelector("[name=cupom]"), k = normalizarCupom(campo.value);
+  const ok = !k || cupomValido(SITE, k), dica = form.querySelector("[data-cupom-dica]");
+  dica.textContent = !k ? "" : ok ? `${cupomValido(SITE, k).desconto}% de desconto aplicado.` : "Este cupom não vale. Confira as letras ou deixe o campo vazio.";
+  dica.classList.toggle("erro", !ok);
+  const tot = $("[data-totais-pedido]"); if (tot) tot.outerHTML = totaisPedido(plano, ok ? k : "");
+  const nw = form.querySelector("button[type=submit] .nw"); if (nw && !form.querySelector("[data-pg-teste]")) nw.textContent = fmtBRL(centavosComCupom(plano, SITE, ok ? k : "") / 100);
+}
+
 /* ---------- pagamento (InfinitePay): e-mail do acesso → link de pagamento gerado no servidor ---------- */
 const ajudaWhatsApp = msg => linkContato(SITE.whatsappVendas, msg) || "";
 const acessoTexto = () => prazoAcesso(SITE.acessoDias || 365);
 /* o que a pessoa precisa saber antes de pagar, logo acima do botão */
 const garantiasHTML = () => `<ul class="pd-garantias">
-    <li><b>${SITE.diasReembolso || 7} dias para pedir o dinheiro de volta</b></li>
     <li>Acesso por ${acessoTexto()}, a contar da compra</li>
     <li>Pagamento na página segura da InfinitePay</li></ul>`;
 function formPagamento(tema, plano) {
@@ -679,9 +742,10 @@ function formPagamento(tema, plano) {
     <label class="campo"><span>E-mail que vai receber o acesso</span><input type="email" name="email" autocomplete="email" inputmode="email" required maxlength="120" placeholder="voce@email.com"></label>
     <label class="campo"><span>Confirme o e-mail</span><input type="email" name="confirmacao" autocomplete="off" inputmode="email" required maxlength="120" placeholder="digite de novo"></label>
     <label class="campo campo-cnpj"><span>CNPJ para a nota fiscal <small>(opcional)</small></span><input type="text" name="cnpj" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="Só se você compra como empresa"></label>
+    ${cupomAtivo(SITE) ? `<label class="campo campo-cupom"><span>Cupom de desconto <small>(opcional)</small></span><input type="text" name="cupom" autocomplete="off" autocapitalize="characters" maxlength="30" value="${esc(meuCupom())}" data-cupom-campo><small class="cupom-dica" data-cupom-dica aria-live="polite">${meuCupom() ? `${cupomAtivo(SITE).desconto}% de desconto aplicado.` : ""}</small></label>` : ""}
     <p class="pg-erro" role="alert" hidden></p>
     ${garantiasHTML()}
-    <button class="btn grande block" type="submit"><span>Continuar para o pagamento · <span class="nw">${fmtBRL(plano.preco)}</span></span></button>
+    <button class="btn grande block" type="submit"><span>Continuar para o pagamento · <span class="nw">${fmtBRL(centavosComCupom(plano, SITE, meuCupom()) / 100)}</span></span></button>
     <p class="pg-termos">Ao continuar, você concorda com os <a href="#termos">Termos, trocas e privacidade</a>.</p>
     <p class="pg-metodos" data-pg-metodos>Você paga na página segura do provedor de pagamento e volta para cá.</p>
     <p class="aviso-pedido" role="note">Compra única, sem mensalidade. O e-mail chega mesmo se você fechar esta página depois de pagar.</p>
@@ -720,9 +784,11 @@ async function enviarPedido(form) {
   if (email.toLowerCase() !== confirmacao.toLowerCase()) return falha("Os dois e-mails não são iguais.");
   const cnpj = String(f.get("cnpj") || "").trim();
   if (cnpj && !cnpjValido(cnpj)) return falha("Confira o CNPJ: os números não conferem. Se não precisa de nota como empresa, deixe o campo vazio.");
+  const cupom = normalizarCupom(f.get("cupom"));
+  if (cupom && !cupomValido(SITE, cupom)) return falha("Este cupom não vale. Confira as letras ou deixe o campo vazio.");
   erro.hidden = true; btn.disabled = true; btn.classList.add("carregando");
   try {
-    const r = await fetch("/api/pedido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ campanha: form.dataset.camp, plano: form.dataset.planoPedido, email, confirmacao, cnpj: cnpj ? cnpjFormatado(cnpj) : "", origem: origemDaVisita() }) });
+    const r = await fetch("/api/pedido", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ campanha: form.dataset.camp, plano: form.dataset.planoPedido, email, confirmacao, cnpj: cnpj ? cnpjFormatado(cnpj) : "", cupom, origem: origemDaVisita() }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || (!d.url && !d.formulario)) {
       const tema = temaPorId(SITE, form.dataset.camp), plano = planoPorId(SITE, form.dataset.planoPedido), w = ajudaWhatsApp(`Olá! Quero comprar ${tema.nome} no plano ${plano.nome}, por ${fmtBRL(plano.preco)}.`);
@@ -1080,16 +1146,17 @@ function viewTermos() {
     <p>Um kit digital de conteúdo para redes sociais, da coleção que você escolher, no plano escolhido: carrosséis editáveis no próprio site (você troca fotos, textos, preços e a marca e baixa as imagens), roteiros de Reels para gravar (não são vídeos prontos), sequências de Stories, mensagens de WhatsApp, calendário e tutorial. O que cada plano inclui aparece na tabela de planos e na revisão do pedido.</p>
     <h2>Como o acesso chega e quanto tempo dura</h2>
     <p>Depois que o pagamento é confirmado, o link de acesso aparece na tela e é enviado ao e-mail informado no pedido. O acesso vale por <b>${acessoTexto()} a contar da compra</b>. As imagens que você baixar continuam suas depois desse prazo.</p>
-    <h2>Trocas e devolução do dinheiro</h2>
-    <p>Você tem <b>${SITE.diasReembolso || 7} dias, a contar da compra, para pedir o dinheiro de volta</b>, sem precisar explicar o motivo (Código de Defesa do Consumidor, art. 49). Peça pelo ${contato}, informando o e-mail usado na compra. A devolução é feita pelo mesmo meio de pagamento e o acesso ao kit é encerrado.</p>
+    <h2>Dúvidas, acesso e cancelamento</h2>
+    <p>Problemas com o acesso, dúvidas sobre o kit ou pedido de cancelamento: fale com a gente pelo ${contato}, informando o e-mail usado na compra. Se o cancelamento for feito, a devolução sai pelo mesmo meio de pagamento e o acesso ao kit é encerrado.</p>
     <h2>Pagamento</h2>
     <p>O pagamento é feito na página segura da InfinitePay, com Pix ou cartão. Os dados do cartão não passam pelo nosso site.</p>
     <h2>Contato</h2>
-    <p>Dúvidas, problemas com o acesso ou pedidos de devolução: ${contato}.</p>
+    <p>${contato.charAt(0).toUpperCase() + contato.slice(1)}.</p>
     <h2>Dados que coletamos</h2>
     <ul>
       <li><b>E-mail</b> informado no pedido: usado só para enviar o acesso e falar sobre a sua compra.</li>
       <li><b>CNPJ</b>, se você informar: usado só para emitir a nota fiscal.</li>
+      <li><b>Nome da loja e WhatsApp</b>, se você pedir o cupom no teste grátis: usados só para enviar o cupom e para a equipe POSTAGI falar com você pelo WhatsApp, com o seu aceite. Para não receber mais mensagens, é só pedir na conversa.</li>
       <li><b>Origem da visita</b> (o anúncio ou link que trouxe você, pelos parâmetros utm do endereço), gravada junto do pedido para sabermos quais anúncios funcionam.</li>
       <li><b>Contagem anônima</b> de visitas e etapas do site (sem nome, e-mail ou endereço IP).</li>
       <li><b>Suas fotos</b> não saem do seu celular: a edição acontece no próprio navegador e nada é enviado para o nosso servidor.</li>
@@ -1260,6 +1327,8 @@ iniciarPixel(SITE.metaPixel);
 { const r0 = rota(); if (r0.tela === "campanha") { const tv = temaPorId(SITE, r0.id); if (tv) px("ViewContent", { content_ids: [tv.id], content_name: tv.nome, content_type: "product", value: Math.min(...SITE.planos.map(p => p.preco)), currency: "BRL" }); } }
 /* revisão do pedido: continuar para o pagamento */
 document.addEventListener("submit", e => { const f = e.target.closest("[data-pagar]"); if (!f) return; e.preventDefault(); enviarPedido(f); });
+document.addEventListener("submit", e => { const f = e.target.closest("[data-lead]"); if (!f) return; e.preventDefault(); enviarLead(f); });
+document.addEventListener("input", e => { if (e.target.matches("[data-cupom-campo]")) atualizarCupomPedido(e.target.closest("form")); });
 /* área: escolher outro roteiro de Reel; marcar um dia do calendário como feito */
 document.addEventListener("change", e => {
   const fd = e.target.closest && e.target.closest("[data-feito]");

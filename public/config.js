@@ -139,8 +139,13 @@ export const SITE = {
   /* Pixel da Meta: o ID do Gerenciador de Eventos (só números). Vazio = nenhum pixel é carregado.
      PENDENTE: criar o pixel e colar o ID aqui. Eventos e regras: js/pixel.js. */
   metaPixel: "",
-  /* Dias para pedir o dinheiro de volta (Termos e pedido). */
-  diasReembolso: 7,
+  /* Cupom para quem testou grátis e deixou o WhatsApp (também vale digitado no pedido).
+     desconto em %, sobre o preço do plano; ate = último dia (horário de Brasília). Sem codigo = sem cupom.
+     O servidor recalcula o valor com estas mesmas regras: o navegador só mostra. */
+  cupom: { codigo: "NATAL10", desconto: 10, ate: "2026-12-31" },
+  /* Depoimentos reais (seção "Quem já usou", antes dos planos). Vazio = a seção não aparece.
+     Só com autorização da cliente. { loja, cidade, frase, imagem: "assets/depoimentos/<arquivo>.jpg" (o post publicado, opcional) } */
+  depoimentos: [],
 
   publicos: [
     {

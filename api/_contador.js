@@ -22,8 +22,10 @@ export const diaBR = (data = new Date()) => FUSO.format(data);
 export const desdeDias = (dias, agora = new Date()) => dias > 0 ? diaBR(new Date(agora.getTime() - (dias - 1) * 864e5)) : "";
 
 function contadorNaMemoria() {
-  const linhas = new Map(), unicos = new Set(), pedidos = new Map();
+  const linhas = new Map(), unicos = new Set(), pedidos = new Map(), leads = new Map();
   return {
+    async lead(l) { leads.set(l.whatsapp, { ...(leads.get(l.whatsapp) || {}), ...l }); },
+    async leads(desde) { return [...leads.values()].filter(l => l.criado >= desde).sort((a, b) => b.criado.localeCompare(a.criado)); },
     async pedido(p) { if (!pedidos.has(p.ordem)) pedidos.set(p.ordem, { ...p, pago: null }); },
     async pago(ordem, quando) { const p = pedidos.get(ordem); if (p && !p.pago) p.pago = quando; },
     async pedidos(desde) { return [...pedidos.values()].filter(p => p.criado >= desde).sort((a, b) => b.criado.localeCompare(a.criado)); },
@@ -79,3 +81,14 @@ export function resumir(linhas) {
   }
   return { totais, dias: [...porDia.values()].sort((a, b) => b.dia.localeCompare(a.dia)) };
 }
+
+/* Contatos de quem pediu o cupom no teste grátis (api/lead.js): nome da loja, WhatsApp, coleção testada, origem (utm)
+   e o aceite de receber mensagens. Para a Duda chamar pelo /numeros. O mesmo WhatsApp de novo só atualiza a linha. */
+export async function registrarLead({ loja, whatsapp, campanha, origem = {} }, quando = new Date()) {
+  try {
+    await atual.lead({ whatsapp, criado: quando.toISOString(), loja: limpar(loja).slice(0, 60), campanha: limpar(campanha).slice(0, 60),
+      utm_source: limpar(origem.utm_source), utm_campaign: limpar(origem.utm_campaign), utm_content: limpar(origem.utm_content) });
+    return true;
+  } catch (e) { console.error("leads:", e && e.message || e); return false; }
+}
+export const lerLeads = (desde = "") => atual.leads ? atual.leads(desde ? `${desde}T00:00` : "") : Promise.resolve([]);

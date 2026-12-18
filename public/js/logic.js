@@ -185,6 +185,31 @@ export function cnpjValido(v) {
 }
 export const cnpjFormatado = v => { const d = String(v || "").replace(/\D/g, ""); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : ""; };
 
+/* ---------- cupom (SITE.cupom: { codigo, desconto (%), ate (AAAA-MM-DD, dia inteiro, horário de Brasília) }) ----------
+   O servidor usa as mesmas regras para calcular o valor cobrado; o navegador só mostra. */
+export const normalizarCupom = v => String(v || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 30);
+export function cupomAtivo(site, agora = new Date()) {
+  const c = site.cupom;
+  if (!c || !c.codigo || !(c.desconto > 0 && c.desconto < 100)) return null;
+  if (c.ate && DIA_BR.format(agora) > c.ate) return null;
+  return c;
+}
+export function cupomValido(site, codigo, agora = new Date()) {
+  const c = cupomAtivo(site, agora), k = normalizarCupom(codigo);
+  return c && k && k === normalizarCupom(c.codigo) ? c : null;
+}
+/* preço em centavos do plano com o cupom (ou sem, se o cupom não vale) */
+export function centavosComCupom(plano, site, codigo, agora = new Date()) {
+  const cheio = Math.round(plano.preco * 100), c = cupomValido(site, codigo, agora);
+  return c ? Math.round(cheio * (100 - c.desconto) / 100) : cheio;
+}
+/* WhatsApp de quem pede o cupom: só dígitos, com DDD (10 ou 11 dígitos) e DDI 55 opcional */
+export function whatsappValido(v) {
+  let d = String(v || "").replace(/\D/g, "");
+  if (d.length >= 12 && d.startsWith("55")) d = d.slice(2);
+  return /^[1-9]{2}9?\d{8}$/.test(d) ? "55" + d : "";
+}
+
 /* ---------- prazo do acesso (SITE.acessoDias), em texto ---------- */
 export function prazoAcesso(dias = 365) {
   if (dias % 365 === 0) { const a = dias / 365; return a === 1 ? "1 ano" : `${a} anos`; }

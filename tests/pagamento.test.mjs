@@ -180,3 +180,29 @@ test("checkout da InfinitePay sem a etapa de entrega (kit digital), com a API Ke
     assert.ok(!("options" in ip.links[ip.links.length - 1]), "INFINITEPAY_SEM_OPCOES=1 manda o link sem opções");
   } finally { delete process.env.INFINITEPAY_API_KEY; delete process.env.INFINITEPAY_PEDIR_ENDERECO; delete process.env.INFINITEPAY_SEM_OPCOES; }
 });
+
+test("cupom: desconto calculado no servidor, gravado no pedido assinado e cobrado na InfinitePay", async () => {
+  const { SITE } = await import("../public/config.js");
+  const antes = SITE.cupom; SITE.cupom = { codigo: "NATAL10", desconto: 10, ate: "2099-12-31" };
+  try {
+    const r = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-virada", email: "cupom@b.com", confirmacao: "cupom@b.com", cupom: " natal10 " } });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.resumo.valor, 17091, "R$ 189,90 com 10% = R$ 170,91");
+    assert.equal(r.json.resumo.cupom, "NATAL10");
+    assert.equal(r.json.resumo.teste, false, "pedido com cupom não é pedido de teste");
+    const l = ip.links.at(-1);
+    assert.equal(l.items[0].price, 17091);
+    assert.match(l.items[0].description, /cupom NATAL10/);
+    const lido = P.lerPedido(r.json.pedido, SEG);
+    assert.equal(lido.valor, 17091); assert.equal(lido.cupom, "NATAL10"); assert.equal(lido.teste, false);
+    // cupom errado ou vencido: recusado, nada é cobrado com desconto
+    const e = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "c@b.com", confirmacao: "c@b.com", cupom: "OUTRO" } });
+    assert.equal(e.status, 400);
+    SITE.cupom = { codigo: "NATAL10", desconto: 10, ate: "2020-01-01" };
+    const v = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "c@b.com", confirmacao: "c@b.com", cupom: "NATAL10" } });
+    assert.equal(v.status, 400);
+    // sem cupom: preço cheio, como antes
+    const s = await chamar(apiPedido, { body: { campanha: "presentes-por-orcamento", plano: "natal-pronto", email: "c@b.com", confirmacao: "c@b.com" } });
+    assert.equal(s.json.resumo.valor, 8990); assert.equal(s.json.resumo.cupom, undefined);
+  } finally { SITE.cupom = antes; }
+});

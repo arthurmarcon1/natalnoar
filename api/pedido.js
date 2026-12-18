@@ -1,5 +1,6 @@
 /* GET /api/pedido → { ativo, provedor }: o pagamento online está configurado?
-   POST /api/pedido  { campanha, plano, email, confirmacao, cnpj?, origem? }
+   POST /api/pedido  { campanha, plano, email, confirmacao, cnpj?, origem?, cupom? }
+   cupom: código de SITE.cupom; o valor com desconto é calculado no servidor (private/pagamento.js).
    cnpj: opcional, para a nota fiscal (dígitos conferidos). origem: { utm_source, utm_campaign, utm_content } da visita.
    Os dois ficam gravados com o número do pedido (api/_contador.js → /numeros), nunca com o e-mail.
    Registra o pedido (assinado, com o preço do servidor) e prepara o pagamento no provedor ativo:
@@ -26,7 +27,7 @@ export default async function handler(req, res) {
   const origem = corpo.origem && typeof corpo.origem === "object" ? corpo.origem : {};
   const teste = corpo.teste === true && segredoConfere(req.headers["x-admin-token"], process.env.ADMIN_TOKEN);
   try {
-    const segredo = process.env.ACESSO_SECRET, pedido = criarPedido({ campanha: corpo.campanha, plano: corpo.plano, email, teste }, segredo), base = baseDoSite(req);
+    const segredo = process.env.ACESSO_SECRET, pedido = criarPedido({ campanha: corpo.campanha, plano: corpo.plano, email, teste, cupom: corpo.cupom }, segredo), base = baseDoSite(req);
     const provedor = provedorAtivo();
     // números do site: foi para o pagamento (pedidos com preço de teste não contam)
     const contar = async () => { await registrarPedido(pedido, { cnpj: cnpj ? cnpjFormatado(cnpj) : "", origem }); if (!pedido.teste) await registrar("pagamento"); };

@@ -8,6 +8,7 @@
 import campanha from "../api/campanha.js";
 import evento from "../api/evento.js";
 import infinitepay from "../api/infinitepay.js";
+import lead from "../api/lead.js";
 import ipg from "../api/ipg.js";
 import ipgRetorno from "../api/ipg-retorno.js";
 import liberar from "../api/liberar.js";
@@ -21,7 +22,7 @@ import { contadorDO } from "./contador.js";
 /* Durable Object dos números do site (wrangler.jsonc → CONTADOR) */
 export { Contador } from "./contador.js";
 
-export const ROTAS = { campanha, evento, infinitepay, ipg, "ipg-retorno": ipgRetorno, liberar, numeros, pagamento, pedido, retorno };
+export const ROTAS = { campanha, evento, infinitepay, lead, ipg, "ipg-retorno": ipgRetorno, liberar, numeros, pagamento, pedido, retorno };
 const LIMITE = 64 * 1024;
 
 /* Request (Fetch) → objeto parecido com o IncomingMessage do Node; o corpo já lido vai em req.body. */
