@@ -80,3 +80,24 @@ test("pedidos: CNPJ da nota e origem (utm) gravados com o número do pedido, sem
   assert.deepEqual([p.campanha, p.plano, p.valor, p.cnpj, p.utm_source, p.utm_campaign, p.utm_content, p.pago], ["presentes-por-orcamento", "natal-virada", 18990, "65.805.395/0001-45", "instagram", "natal", "reel-1", "2026-12-18T12:00:00.000Z"]);
   assert.ok(!JSON.stringify(d.pedidos).includes("@"), "nenhum e-mail guardado");
 });
+
+test("zerar a contagem: pede a senha, arquiva a antiga, mantém pedidos e não conta de novo uma venda antiga", async () => {
+  const env2 = { ...env, CONTADOR: namespaceFalso() };
+  const p2 = (c, init) => worker.fetch(new Request("https://postagi.com.br" + c, init), env2);
+  const ler = async () => (await p2("/api/numeros?dias=0", { headers: { "x-admin-token": "admin-num" } })).json();
+  const zerar = (t, corpo = { zerar: true }) => p2("/api/numeros", { method: "POST", headers: t ? { "x-admin-token": t } : {}, body: JSON.stringify(corpo) });
+  const c = (await import("../cloudflare/contador.js")).contadorDO(env2.CONTADOR);
+  await p2("/api/evento", { method: "POST", body: JSON.stringify({ e: "visita" }) });
+  await c.somar("pago", diaBR(), "PG-velho");
+  await c.pedido({ ordem: "PG-velho", criado: new Date().toISOString(), campanha: "x", plano: "y", valor: 1 });
+  assert.equal((await zerar("")).status, 401);
+  assert.equal((await zerar("admin-num", {})).status, 400);
+  assert.equal((await ler()).totais.visita, 1, "sem pedido válido nada muda");
+  assert.equal((await zerar("admin-num")).status, 200);
+  const d = await ler();
+  assert.ok(Object.values(d.totais).every(n => n === 0)); assert.equal(d.porDia.length, 0);
+  assert.equal(d.pedidos.length, 1); assert.ok(d.zerado);
+  assert.equal(await c.somar("pago", diaBR(), "PG-velho"), false);
+  await p2("/api/evento", { method: "POST", body: JSON.stringify({ e: "visita" }) });
+  assert.equal((await ler()).totais.visita, 1);
+});

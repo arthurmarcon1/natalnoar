@@ -67,7 +67,9 @@
     <h2>Pedidos</h2>
     <p class="nota">Cada ida ao pagamento, com o número do pedido (o mesmo que aparece na InfinitePay), o CNPJ para a nota fiscal (se a pessoa informou) e o anúncio de origem (utm). Sem e-mail.</p>
     <div class="tabela"><table id="pedidos"></table></div>
-    <p class="nota">Este aparelho não entra na contagem. A contagem começou quando esta página foi publicada; o que veio antes não aparece.</p>
+    <p class="nota">Este aparelho não entra na contagem. <span id="zerado"></span></p>
+    <div class="periodos"><button type="button" id="zerar">Zerar a contagem</button></div>
+    <p class="nota">Use quando o anúncio começar. A contagem antiga fica guardada; os pedidos e os contatos do cupom continuam na página.</p>
   </section>
 </main>
 <script>
@@ -119,8 +121,15 @@
     $("#pedidos").innerHTML = `<thead><tr><th>Quando</th><th>Pedido</th><th>Kit · plano</th><th>Valor</th><th>Pagou</th><th>CNPJ</th><th>Origem (utm)</th></tr></thead><tbody>${
       ps.length ? ps.map(p => `<tr><td>${quando(p.criado)}</td><td>${h(p.ordem)}</td><td>${h(p.campanha)} · ${h(p.plano)}</td><td>${(p.valor / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td><td>${p.pago ? "✓ " + quando(p.pago) : "–"}</td><td>${h(p.cnpj) || "–"}</td><td>${[p.utm_source, p.utm_campaign, p.utm_content].filter(Boolean).map(h).join(" · ") || "–"}</td></tr>`).join("")
         : `<tr><td colspan="7">Nenhum pedido neste período.</td></tr>`}</tbody>`;
+    $("#zerado").textContent = d.zerado ? `Contando desde ${quando(d.zerado)}.` : "Contando desde que esta página foi publicada.";
     mostrarLeads(d.leads || [], d.cupom || "");
   }
+  $("#zerar").addEventListener("click", async () => {
+    if (!confirm("Zerar a contagem do site e começar de novo agora?")) return;
+    const r = await fetch("/api/numeros", { method: "POST", headers: { "x-admin-token": senha, "content-type": "application/json" }, body: JSON.stringify({ zerar: true }) }).catch(() => null);
+    if (r && r.ok) return carregar();
+    $("#erro").textContent = "Não deu para zerar agora. Tente de novo."; $("#erro").hidden = false;
+  });
 
   function mostrarLeads(ls, cupom) {
     const h = v => String(v || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

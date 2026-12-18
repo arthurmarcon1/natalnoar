@@ -23,7 +23,10 @@ export const desdeDias = (dias, agora = new Date()) => dias > 0 ? diaBR(new Date
 
 function contadorNaMemoria() {
   const linhas = new Map(), unicos = new Set(), pedidos = new Map(), leads = new Map();
+  let zeradoEm = "";
   return {
+    async zerar(quando) { linhas.clear(); zeradoEm = quando; },
+    async zerado() { return zeradoEm; },
     async lead(l) { leads.set(l.whatsapp, { ...(leads.get(l.whatsapp) || {}), ...l }); },
     async leads(desde) { return [...leads.values()].filter(l => l.criado >= desde).sort((a, b) => b.criado.localeCompare(a.criado)); },
     async pedido(p) { if (!pedidos.has(p.ordem)) pedidos.set(p.ordem, { ...p, pago: null }); },
@@ -51,6 +54,9 @@ export async function registrar(evento, { unico = "", data } = {}) {
   try { return await atual.somar(evento, diaBR(data), String(unico).slice(0, 100)); }
   catch (e) { console.error("contador:", e && e.message || e); return false; } // a contagem nunca atrapalha a venda
 }
+/* recomeça a contagem (a antiga fica arquivada no Durable Object); pedidos e contatos não mudam */
+export const zerarContagem = (quando = new Date()) => atual.zerar(quando.toISOString());
+export const zeradoEm = () => atual.zerado();
 export const lerContagem = (desde = "") => atual.ler(desde);
 
 /* Pedidos (para a nota fiscal e para saber de qual anúncio veio cada venda): número curto do pedido (o mesmo da
