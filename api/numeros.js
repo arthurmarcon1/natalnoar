@@ -4,7 +4,7 @@
 import { json } from "./_http.js";
 import { segredoConfere } from "../private/acesso.js";
 import { SITE } from "../public/config.js";
-import { cupomAtivo } from "../public/js/logic.js";
+import { cupomAtivo, temaPorId } from "../public/js/logic.js";
 import { EVENTOS, NOMES, desdeDias, diaBR, lerContagem, lerLeads, lerPedidos, resumir } from "./_contador.js";
 
 export default async function handler(req, res) {
@@ -17,6 +17,6 @@ export default async function handler(req, res) {
   const desde = desdeDias(dias);
   const { totais, dias: porDia } = resumir(await lerContagem(desde));
   const pedidos = await lerPedidos(desde).catch(() => []);
-  const leads = await lerLeads(desde).catch(() => []);
+  const leads = (await lerLeads(desde).catch(() => [])).map(l => ({ ...l, kit: (temaPorId(SITE, l.campanha) || {}).nome || "" }));
   return json(res, 200, { desde: desde || null, ate: diaBR(), eventos: EVENTOS.map(id => ({ id, nome: NOMES[id] })), totais, porDia, pedidos, leads, cupom: (cupomAtivo(SITE) || {}).codigo || "" });
 }

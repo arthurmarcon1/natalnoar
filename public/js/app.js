@@ -577,14 +577,16 @@ function montarVolta(caixa, sinal) {
 }
 
 /* ---------- campanha ---------- */
+/* de que época a página fala: o kit da virada é de Ano-Novo; depois de 24/12 os outros viram "fim de ano" */
+const epocaDosPosts = tema => tema.id === "looks-para-a-virada" ? "Ano-Novo" : fase().id === "natal" ? "Natal" : "fim de ano";
 function viewCampanha(id) {
   const tema = temaPorId(SITE, id), demo = DEMOS[id];
   if (!tema || tema.status !== "disponivel" || !demo) return `<section class="wrap topo-pag"><h1>Em preparação</h1><p class="lede">Este tema ainda não está pronto.</p><a class="btn" href="#campanhas">Ver campanhas</a></section>`;
   return `
   <section class="wrap camp-top">
-    <p class="eyebrow">Kit de Natal · ${tema.publico === "loja" ? "para lojistas" : "para prestadoras de serviço"}</p>
+    <p class="eyebrow">Kit de ${epocaDosPosts(tema)} · ${tema.publico === "loja" ? "para lojistas" : "para prestadoras de serviço"}</p>
     <h1>${esc(tema.nome)}</h1>
-    <p class="camp-linha">${tema.publico === "loja" ? "Posts de Natal prontos para a sua loja: você troca a foto, o nome e o preço pelo celular." : "Posts de Natal prontos para o seu serviço: você troca a foto, o nome e o preço pelo celular."}</p>
+    <p class="camp-linha">Posts de ${epocaDosPosts(tema)} prontos para ${tema.publico === "loja" ? "a sua loja" : "o seu serviço"}: você troca a foto, o nome e o preço pelo celular.</p>
     <div class="acoes camp-acoes"><a class="btn grande" href="#testar/${tema.id}"><span>Testar grátis com minha foto</span></a><button type="button" class="btn grande ghost" data-ir-planos><span>Ver planos</span></button></div>
     <p class="camp-oferta"><b>${esc(ofertaKit())}</b> <span>O preço é do kit inteiro: carrosséis, roteiros de Reels, Stories e calendário.</span></p>
     <div class="previa" id="previa">

@@ -57,6 +57,7 @@ test("/api/lead: exige aceite, WhatsApp e nome; devolve o cupom e grava o contat
   assert.equal(n.leads[0].whatsapp, "5555999408766");
   assert.equal(n.leads[0].loja, "Boutique Cora Moda");
   assert.equal(n.leads[0].utm_source, "meta");
+  assert.equal(n.leads[0].kit, "Looks para a virada", "nome do kit com acento, para a mensagem pronta");
   assert.equal(n.cupom, "NATAL10");
 });
 

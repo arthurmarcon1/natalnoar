@@ -125,10 +125,9 @@
   function mostrarLeads(ls, cupom) {
     const h = v => String(v || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const quando = iso => { const x = new Date(iso); return isNaN(x) ? "" : x.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
-    const nomeKit = id => String(id || "").replace(/-/g, " ");
-    const msg = l => `Oi, ${l.loja}! Aqui é a Duda, da POSTAGI. Vi que você testou o kit ${nomeKit(l.campanha) || "de Natal"} com uma foto sua. Quer ajuda para escolher o plano?${cupom ? ` O cupom ${cupom} ainda vale.` : ""}`;
+    const msg = l => `Oi, ${l.loja}! Aqui é a Duda, da POSTAGI. Vi que você testou o kit ${l.kit || "de Natal"} com uma foto sua. Quer ajuda para escolher o plano?${cupom ? ` O cupom ${cupom} ainda vale.` : ""}`;
     $("#leads").innerHTML = `<thead><tr><th>Quando</th><th>Loja</th><th>Kit testado</th><th>Origem (utm)</th><th>WhatsApp</th></tr></thead><tbody>${
-      ls.length ? ls.map(l => `<tr><td>${quando(l.criado)}</td><td>${h(l.loja)}</td><td>${h(nomeKit(l.campanha)) || "–"}</td><td>${[l.utm_source, l.utm_campaign, l.utm_content].filter(Boolean).map(h).join(" · ") || "–"}</td><td><a href="https://wa.me/${h(l.whatsapp)}?text=${encodeURIComponent(msg(l))}" target="_blank" rel="noopener">Chamar +${h(l.whatsapp)}</a></td></tr>`).join("")
+      ls.length ? ls.map(l => `<tr><td>${quando(l.criado)}</td><td>${h(l.loja)}</td><td>${h(l.kit) || "–"}</td><td>${[l.utm_source, l.utm_campaign, l.utm_content].filter(Boolean).map(h).join(" · ") || "–"}</td><td><a href="https://wa.me/${h(l.whatsapp)}?text=${encodeURIComponent(msg(l))}" target="_blank" rel="noopener">Chamar +${h(l.whatsapp)}</a></td></tr>`).join("")
         : `<tr><td colspan="5">Ninguém pediu o cupom neste período.</td></tr>`}</tbody>`;
   }
 
