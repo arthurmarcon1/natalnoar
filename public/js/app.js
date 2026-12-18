@@ -1325,7 +1325,7 @@ if (document.fonts) document.fonts.ready.then(() => document.documentElement.cla
 contar("visita");
 render();
 /* Pixel da Meta: depois do 1º desenho (o endereço já está limpo: sem #acesso= nem o pedido da volta do pagamento) */
-iniciarPixel(SITE.metaPixel);
+if ((SITE.metaPixelSites || []).includes(location.hostname)) iniciarPixel(SITE.metaPixel);
 { const r0 = rota(); if (r0.tela === "campanha") { const tv = temaPorId(SITE, r0.id); if (tv) px("ViewContent", { content_ids: [tv.id], content_name: tv.nome, content_type: "product", value: Math.min(...SITE.planos.map(p => p.preco)), currency: "BRL" }); } }
 /* revisão do pedido: continuar para o pagamento */
 document.addEventListener("submit", e => { const f = e.target.closest("[data-pagar]"); if (!f) return; e.preventDefault(); enviarPedido(f); });

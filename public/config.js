@@ -137,8 +137,10 @@ export const SITE = {
       aviso: "A coleção Natal no Ar 2026 está encerrada. Quem comprou continua com acesso pela área da cliente." }
   ],
   /* Pixel da Meta: o ID do Gerenciador de Eventos (só números). Vazio = nenhum pixel é carregado.
-     PENDENTE: criar o pixel e colar o ID aqui. Eventos e regras: js/pixel.js. */
-  metaPixel: "",
+     Conjunto de dados "POSTAGI site" (18/12/2026). Eventos e regras: js/pixel.js. */
+  metaPixel: "1178685941237260",
+  /* Só nestes endereços o pixel liga: a prévia e o computador de teste não entram na conta do anúncio. */
+  metaPixelSites: ["postagi.com.br", "www.postagi.com.br"],
   /* Cupom para quem testou grátis e deixou o WhatsApp (também vale digitado no pedido).
      desconto em %, sobre o preço do plano; ate = último dia (horário de Brasília). Sem codigo = sem cupom.
      O servidor recalcula o valor com estas mesmas regras: o navegador só mostra. */

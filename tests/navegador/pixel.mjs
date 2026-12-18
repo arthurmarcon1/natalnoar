@@ -16,7 +16,7 @@ const FALSO = `(() => { const f = window.fbq; const q = f.queue.splice(0);
   q.forEach(a => f.callMethod(...a)); })();`;
 async function celular({ bloquear = false } = {}) {
   const ctx = await b.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await ctx.route("**/config.js", async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace('metaPixel: "",', `metaPixel: "${ID}",`) }); });
+  await ctx.route("**/config.js", async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/metaPixel: "\d*",/, `metaPixel: "${ID}",`).replace('metaPixelSites: [', 'metaPixelSites: ["localhost", ') }); });
   await ctx.route("https://connect.facebook.net/**", r => bloquear ? r.abort() : r.fulfill({ contentType: "application/javascript", body: FALSO }));
   await ctx.route("https://px.teste/**", r => { try { eventos.push(JSON.parse(r.request().postData())); } catch {} r.fulfill({ status: 204 }); });
   const p = await ctx.newPage(); const erros = []; p.on("pageerror", e => erros.push(e.message));
